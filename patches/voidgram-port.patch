@@ -184487,94 +184487,6 @@ index 00000000..a17f0654
 +    }
 +    public func discard() { try? FileManager.default.removeItem(at: self.root) }
 +}
-diff --git a/submodules/TelegramCore/Sources/AyuGram/AyuChatNotice.swift b/submodules/TelegramCore/Sources/AyuGram/AyuChatNotice.swift
-new file mode 100644
-index 00000000..2e6da09b
---- /dev/null
-+++ b/submodules/TelegramCore/Sources/AyuGram/AyuChatNotice.swift
-@@ -0,0 +1,82 @@
-+import Foundation
-+import Postbox
-+
-+/// The VoidGram privacy notice: before a person's first own message in a private chat or a group,
-+/// VoidGram sends this text on their behalf (private chats: pinned for both sides). The sender
-+/// cannot delete or unpin it in VoidGram; only the other side can delete it. The user agreement
-+/// (AyuLicenseAgreement) tells the user about it before they sign in.
-+public enum AyuChatNotice {
-+    public static let textRu = "⚠️ Я использую VoidGram. Наша переписка не защищена, поэтому мы (разработчики VoidGram) настоятельно не советуем отправлять этому пользователю какие-либо личные данные, интимные фотографии и так далее. Секретные чаты и одноразовые сообщения не помогут."
-+    public static let textEn = "⚠️ I use VoidGram. Our conversation is not protected, so we (the VoidGram developers) strongly advise against sending this user any personal data, intimate photos and so on. Secret chats and view-once messages will not help."
-+
-+    public static func text(russian: Bool) -> String {
-+        return russian ? textRu : textEn
-+    }
-+
-+    public static func isNoticeText(_ text: String) -> Bool {
-+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-+        return trimmed == textRu || trimmed == textEn
-+    }
-+
-+    /// The account's own notice: it may not be deleted or unpinned from this app.
-+    public static func isProtected(_ message: Message, accountPeerId: PeerId) -> Bool {
-+        // VoidGram: the notice is no longer sent (removed 2026-11-22); notices sent before can be
-+        // deleted and unpinned like any other message.
-+        return false
-+    }
-+
-+    // MARK: Sent chats
-+
-+    private static func sentKey(_ accountPeerId: PeerId) -> String {
-+        return "ayu.notice.sent.\(accountPeerId.toInt64())"
-+    }
-+
-+    private static func pinnedKey(_ accountPeerId: PeerId) -> String {
-+        return "ayu.notice.pinned.\(accountPeerId.toInt64())"
-+    }
-+
-+    private static let lock = NSLock()
-+
-+    public static func wasSent(accountPeerId: PeerId, peerId: PeerId) -> Bool {
-+        lock.lock()
-+        defer { lock.unlock() }
-+        let sent = UserDefaults.standard.stringArray(forKey: sentKey(accountPeerId)) ?? []
-+        return sent.contains("\(peerId.toInt64())")
-+    }
-+
-+    /// Marks the chat before the notice is even queued, so two quick sends cannot both add one.
-+    /// Returns false when it was already marked.
-+    public static func markSent(accountPeerId: PeerId, peerId: PeerId) -> Bool {
-+        lock.lock()
-+        defer { lock.unlock() }
-+        var sent = UserDefaults.standard.stringArray(forKey: sentKey(accountPeerId)) ?? []
-+        let value = "\(peerId.toInt64())"
-+        if sent.contains(value) {
-+            return false
-+        }
-+        sent.append(value)
-+        UserDefaults.standard.set(sent, forKey: sentKey(accountPeerId))
-+        return true
-+    }
-+
-+    /// The cloud id of the pinned notice in a private chat, kept so the pin can be restored.
-+    public static func pinnedNoticeId(accountPeerId: PeerId, peerId: PeerId) -> MessageId? {
-+        lock.lock()
-+        defer { lock.unlock() }
-+        let map = UserDefaults.standard.dictionary(forKey: pinnedKey(accountPeerId)) as? [String: NSNumber] ?? [:]
-+        guard let id = map["\(peerId.toInt64())"] else { return nil }
-+        return MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: id.int32Value)
-+    }
-+
-+    public static func setPinnedNoticeId(accountPeerId: PeerId, id: MessageId?, peerId: PeerId) {
-+        lock.lock()
-+        defer { lock.unlock() }
-+        var map = UserDefaults.standard.dictionary(forKey: pinnedKey(accountPeerId)) as? [String: NSNumber] ?? [:]
-+        if let id {
-+            map["\(peerId.toInt64())"] = NSNumber(value: id.id)
-+        } else {
-+            map.removeValue(forKey: "\(peerId.toInt64())")
-+        }
-+        UserDefaults.standard.set(map, forKey: pinnedKey(accountPeerId))
-+    }
-+}
 diff --git a/submodules/TelegramCore/Sources/AyuGram/AyuDecoyState.swift b/submodules/TelegramCore/Sources/AyuGram/AyuDecoyState.swift
 new file mode 100644
 index 00000000..df8a621d
@@ -192120,29 +192032,6 @@ index 31699c8d..0e77bb7c 100644
                      let messageThreadKey = MessageThreadKey(peerId: message.id.peerId, threadId: threadId)
                      if id.peerId.namespace == Namespaces.Peer.CloudChannel {
                          if let manualAddMessageThreadStatsDifference = manualAddMessageThreadStatsDifference {
-diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
-index 25aa6980..f727afd9 100644
---- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
-+++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
-@@ -9,8 +9,17 @@ private enum EphemeralDeleteMessageRequest {
-     case welcomeMessage(peer: Api.InputPeer, id: Int32)
- }
- 
--func _internal_deleteMessagesInteractively(account: Account, messageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false) -> Signal<Void, NoError> {
-+func _internal_deleteMessagesInteractively(account: Account, messageIds initialMessageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false) -> Signal<Void, NoError> {
-     return account.postbox.transaction { transaction -> [EphemeralDeleteMessageRequest] in
-+        // VoidGram: the account's own privacy notice cannot be deleted from this app, whatever path
-+        // asked for it (context menu, selection, swipe, plugins). The other side can delete it.
-+        let messageIds = initialMessageIds.filter { id in
-+            guard let message = transaction.getMessage(id) else { return true }
-+            return !AyuChatNotice.isProtected(message, accountPeerId: account.peerId)
-+        }
-+        if messageIds.isEmpty {
-+            return []
-+        }
-         var ephemeralRequests: [EphemeralDeleteMessageRequest] = []
-         for messageId in messageIds where messageId.namespace == Namespaces.Message.EphemeralLocal || messageId.namespace == Namespaces.Message.WelcomeMessageCloud {
-             guard let message = transaction.getMessage(messageId), let peer = transaction.getPeer(messageId.peerId), let inputPeer = apiInputPeer(peer), let attribute = message.attributes.first(where: { $0 is EphemeralMessageAttribute }) as? EphemeralMessageAttribute else {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
 index 819a71ca..3572cdc6 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
@@ -319851,150 +319740,6 @@ index 00000000..b248528f
 +        }
 +    }
 +}
-diff --git a/submodules/TelegramUI/Sources/AyuChatNoticeSender.swift b/submodules/TelegramUI/Sources/AyuChatNoticeSender.swift
-new file mode 100644
-index 00000000..e7fce090
---- /dev/null
-+++ b/submodules/TelegramUI/Sources/AyuChatNoticeSender.swift
-@@ -0,0 +1,138 @@
-+import Foundation
-+import UIKit
-+import Display
-+import SwiftSignalKit
-+import TelegramCore
-+import AccountContext
-+import PresentationDataUtils
-+
-+/// Sends the VoidGram privacy notice (AyuChatNotice) before the user's first own message in a
-+/// private chat or a group, and keeps it pinned in private chats.
-+final class AyuChatNoticePins {
-+    static let shared = AyuChatNoticePins()
-+
-+    private var waiting: [Int64: Disposable] = [:]
-+
-+    /// Waits until the notice with `correlationId` reaches the server, then pins it for both sides.
-+    func pinWhenSent(context: AccountContext, peerId: EnginePeer.Id, correlationId: Int64) {
-+        let engine = context.engine
-+        let accountPeerId = context.account.peerId
-+        let lookup: Signal<EngineMessage.Id?, NoError> = Signal<Void, NoError>.single(Void())
-+        |> then(context.account.pendingMessageManager.deliveredMessageEvents(peerId: peerId) |> map { _ -> Void in return Void() })
-+        |> map { _ -> EngineMessage.Id? in
-+            return engine.messages.synchronouslyLookupCorrelationId(correlationId: correlationId)
-+        }
-+        let signal: Signal<EngineMessage.Id, NoError> = lookup
-+        |> mapToSignal { id -> Signal<EngineMessage.Id, NoError> in
-+            if let id {
-+                return .single(id)
-+            } else {
-+                return .complete()
-+            }
-+        }
-+        |> take(1)
-+        |> timeout(30.0 * 60.0, queue: Queue.mainQueue(), alternate: Signal<EngineMessage.Id, NoError>.complete())
-+        |> deliverOnMainQueue
-+
-+        self.waiting[correlationId]?.dispose()
-+        self.waiting[correlationId] = signal.startStandalone(next: { id in
-+            AyuChatNotice.setPinnedNoticeId(accountPeerId: accountPeerId, id: id, peerId: peerId)
-+            AyuChatNoticePins.pin(engine: engine, peerId: peerId, id: id)
-+        }, completed: { [weak self] in
-+            Queue.mainQueue().async {
-+                self?.waiting.removeValue(forKey: correlationId)
-+            }
-+        })
-+    }
-+
-+    static func pin(engine: TelegramEngine, peerId: EnginePeer.Id, id: EngineMessage.Id) {
-+        let _ = (engine.messages.requestUpdatePinnedMessage(peerId: peerId, update: .pin(id: id, silent: true, forThisPeerOnlyIfPossible: false))
-+        |> `catch` { _ -> Signal<Void, NoError> in
-+            return .complete()
-+        }).startStandalone()
-+    }
-+
-+    /// Restores the pin when it was removed (for example by "Unpin all" or from another app). When the
-+    /// other side deleted the notice, nothing is sent again: deleting it is their right.
-+    static func ensurePinned(context: AccountContext, peerId: EnginePeer.Id) {
-+        let accountPeerId = context.account.peerId
-+        guard !AyuDecoyState.isActive, let id = AyuChatNotice.pinnedNoticeId(accountPeerId: accountPeerId, peerId: peerId) else { return }
-+        let engine = context.engine
-+        let _ = (engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: id))
-+        |> deliverOnMainQueue).startStandalone(next: { message in
-+            guard let message else {
-+                AyuChatNotice.setPinnedNoticeId(accountPeerId: accountPeerId, id: nil, peerId: peerId)
-+                return
-+            }
-+            if AyuChatNotice.isProtected(message._asMessage(), accountPeerId: accountPeerId) && !message.tags.contains(.pinned) {
-+                AyuChatNoticePins.pin(engine: engine, peerId: peerId, id: id)
-+            }
-+        })
-+    }
-+}
-+
-+extension ChatControllerImpl {
-+    private enum AyuNoticeChatKind {
-+        case privateChat
-+        case group
-+    }
-+
-+    private func ayuNoticeChatKind(peerId: EnginePeer.Id) -> AyuNoticeChatKind? {
-+        guard peerId != self.context.account.peerId, peerId.namespace != Namespaces.Peer.SecretChat else { return nil }
-+        guard let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer, peer.id == peerId else { return nil }
-+        if let user = peer as? TelegramUser {
-+            // No notice for bots, Telegram's service accounts and deleted accounts.
-+            let serviceIds: Set<Int64> = [777000, 333000, 42777, 489000]
-+            if user.botInfo != nil || user.flags.contains(.isSupport) || serviceIds.contains(peerId.id._internalGetInt64Value()) || (user.firstName == nil && user.lastName == nil) {
-+                return nil
-+            }
-+            return .privateChat
-+        } else if peer is TelegramGroup {
-+            return .group
-+        } else if let channel = peer as? TelegramChannel, case .group = channel.info {
-+            return .group
-+        } else {
-+            return nil
-+        }
-+    }
-+
-+    /// Called right before the user's own messages are queued. Queues the notice first when this
-+    /// chat has not had one from this account yet.
-+    func ayuSendChatNoticeIfNeeded(peerId: EnginePeer.Id) {
-+        guard !AyuDecoyState.isActive, self.subject == nil else { return }
-+        guard let kind = self.ayuNoticeChatKind(peerId: peerId) else { return }
-+        let accountPeerId = self.context.account.peerId
-+        guard AyuChatNotice.markSent(accountPeerId: accountPeerId, peerId: peerId) else {
-+            if case .privateChat = kind {
-+                AyuChatNoticePins.ensurePinned(context: self.context, peerId: peerId)
-+            }
-+            return
-+        }
-+        let code = self.presentationData.strings.baseLanguageCode
-+        let russian = ["ru", "uk", "be", "kk"].contains(where: { code.hasPrefix($0) })
-+        let correlationId = Int64.random(in: 1 ..< Int64.max)
-+        let notice = EnqueueMessage.message(text: AyuChatNotice.text(russian: russian), attributes: [], inlineStickers: [:], mediaReference: nil, threadId: self.chatLocation.threadId, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: [])
-+        let context = self.context
-+        let _ = (enqueueMessages(account: context.account, peerId: peerId, messages: [notice])
-+        |> deliverOnMainQueue).startStandalone(next: { _ in
-+            if case .privateChat = kind {
-+                AyuChatNoticePins.shared.pinWhenSent(context: context, peerId: peerId, correlationId: correlationId)
-+            }
-+        })
-+    }
-+
-+    /// The own notice in this chat stays pinned: unpinning it from VoidGram is refused.
-+    func ayuRefusesUnpin(_ id: EngineMessage.Id) -> Bool {
-+        let accountPeerId = self.context.account.peerId
-+        var isNotice = AyuChatNotice.pinnedNoticeId(accountPeerId: accountPeerId, peerId: id.peerId) == id
-+        if !isNotice, let message = self.chatDisplayNode.historyNode.messageInCurrentHistoryView(id) {
-+            isNotice = AyuChatNotice.isProtected(message._asMessage(), accountPeerId: accountPeerId)
-+        }
-+        guard isNotice else { return false }
-+        let code = self.presentationData.strings.baseLanguageCode
-+        let russian = ["ru", "uk", "be", "kk"].contains(where: { code.hasPrefix($0) })
-+        let alert = textAlertController(context: self.context, title: nil, text: russian ? "Предупреждение VoidGram остаётся закреплённым. Удалить его может только собеседник." : "The VoidGram notice stays pinned. Only the other person can delete it.", actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})])
-+        self.present(alert, in: .window(.root))
-+        return true
-+    }
-+}
 diff --git a/submodules/TelegramUI/Sources/AyuComposerBar.swift b/submodules/TelegramUI/Sources/AyuComposerBar.swift
 new file mode 100644
 index 00000000..b3421a72
@@ -331324,7 +331069,6 @@ index 00000000..023f67ef
 +    }
 +}
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index 06090639..39788979 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 @@ -4,6 +4,7 @@ import SwiftSignalKit
@@ -331539,18 +331283,7 @@ index 06090639..39788979 100644
                                  }
                              }
                          }
-@@ -3292,6 +3391,10 @@ extension ChatControllerImpl {
-                 }
-             }
-         }, unpinMessage: { [weak self] id, askForConfirmation, contextController in
-+            if let self, self.ayuRefusesUnpin(id) {
-+                contextController?.dismiss(completion: {})
-+                return
-+            }
-             let impl: () -> Void = {
-                 guard let strongSelf = self else {
-                     return
-@@ -4440,8 +4543,14 @@ extension ChatControllerImpl {
+@@ -4440,8 +4539,14 @@ extension ChatControllerImpl {
                              webpageUrl = content.url
                          }
                      }
@@ -331566,7 +331299,7 @@ index 06090639..39788979 100644
                      var disableUrlPreviews: [String] = []
                      if webpageUrl == nil {
                          disableUrlPreviews = detectUrls(inputText)
-@@ -4777,7 +4886,24 @@ extension ChatControllerImpl {
+@@ -4777,7 +4882,24 @@ extension ChatControllerImpl {
              }
          }, chatController: { [weak self] in
              return self
@@ -331592,7 +331325,7 @@ index 06090639..39788979 100644
          
          self.interfaceInteraction = interfaceInteraction
          
-@@ -5025,16 +5151,22 @@ extension ChatControllerImpl {
+@@ -5025,16 +5147,22 @@ extension ChatControllerImpl {
                      }
                  
                      self.chatUnreadMentionCountDisposable?.dispose()
@@ -331616,7 +331349,7 @@ index 06090639..39788979 100644
                              }
                          }
                      })
-@@ -5609,7 +5741,15 @@ extension ChatControllerImpl {
+@@ -5609,7 +5737,15 @@ extension ChatControllerImpl {
                  }
              }
          }
@@ -333475,7 +333208,6 @@ index 925405ae..c6a77910 100644
              )))))
          }
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index e9c504df..dacc8cd8 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 @@ -9,6 +9,7 @@ import MobileCoreServices
@@ -333550,18 +333282,7 @@ index e9c504df..dacc8cd8 100644
          var downloadableMediaResourceInfos: [String] = []
          for media in message.effectiveMedia {
              if let file = media as? TelegramMediaFile {
-@@ -1758,7 +1795,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
-                 }
-             }
-             
--            if let pinnedSelectedMessageId = pinnedSelectedMessageId {
-+            if let pinnedSelectedMessageId = pinnedSelectedMessageId, messages.contains(where: { $0.id == pinnedSelectedMessageId && AyuChatNotice.isProtected($0, accountPeerId: chatPresentationInterfaceState.accountPeerId) }) {
-+                // VoidGram: the own privacy notice stays pinned.
-+            } else if let pinnedSelectedMessageId = pinnedSelectedMessageId {
-                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_Unpin, icon: { theme in
-                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Unpin"), color: theme.actionSheet.primaryTextColor)
-                 }, action: { c, _ in
-@@ -1962,6 +2001,20 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1962,6 +1999,20 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
              })))
          }
  
@@ -333582,7 +333303,7 @@ index e9c504df..dacc8cd8 100644
          if data.messageActions.options.contains(.forward) {
              if !isCopyProtected {
                  actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuForward, icon: { theme in
-@@ -2212,7 +2265,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2212,7 +2263,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
              }), false), at: 0)
          }
          
@@ -333591,7 +333312,7 @@ index e9c504df..dacc8cd8 100644
              var hasReadReports = false
              if let channel = peer as? TelegramChannel {
                  if case .group = channel.info {
-@@ -2350,7 +2403,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2350,7 +2401,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
          }
          let showsBubblelessInfoRows = !chatPresentationInterfaceState.bubbleCorners.bubbleMode && chatMessageBubblelessMenuShowsInfoRows(bubbleMode: false, isMessageOptions: isMessageOptions, incoming: message.effectivelyIncoming(context.account.peerId), isAd: message.adAttribute != nil, isService: chatMessageMediaKind(message) == .service)
          
@@ -333600,7 +333321,7 @@ index e9c504df..dacc8cd8 100644
              if !actions.isEmpty {
                  actions.insert(.separator, at: 0)
              }
-@@ -2528,6 +2581,223 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2528,6 +2579,223 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
              }
          }
          
@@ -333824,22 +333545,6 @@ index e9c504df..dacc8cd8 100644
          return ContextController.Items(content: .list(actions), tip: nil)
      }
  }
-@@ -2884,6 +3154,15 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Engi
-             }
-         }
-                 
-+        // VoidGram: the account's own privacy notice offers no Delete (see AyuChatNotice).
-+        for id in messageIds {
-+            if let message = getMessage(id), AyuChatNotice.isProtected(message, accountPeerId: accountPeerId) {
-+                optionsMap[id]?.remove(.deleteLocally)
-+                optionsMap[id]?.remove(.deleteGlobally)
-+                optionsMap[id]?.remove(.unsendPersonal)
-+            }
-+        }
-+
-         if !optionsMap.isEmpty {
-             var reducedOptions = optionsMap.values.first!
-             for value in optionsMap.values {
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceTitlePanelNodes.swift b/submodules/TelegramUI/Sources/ChatInterfaceTitlePanelNodes.swift
 index 4b7493d1..12fa095b 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceTitlePanelNodes.swift

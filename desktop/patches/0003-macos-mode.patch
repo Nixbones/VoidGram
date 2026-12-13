@@ -1,0 +1,1847 @@
+diff --git a/Telegram/CMakeLists.txt b/Telegram/CMakeLists.txt
+index ab073f1..60954c6 100644
+--- a/Telegram/CMakeLists.txt
++++ b/Telegram/CMakeLists.txt
+@@ -145,6 +145,8 @@ set(ayugram_files
+         voidgram/voidgram_ton_card.h
+         voidgram/voidgram_names.cpp
+         voidgram/voidgram_names.h
++        voidgram/voidgram_panels.cpp
++        voidgram/voidgram_panels.h
+         voidgram/voidgram_effects.cpp
+         voidgram/voidgram_effects.h
+         voidgram/voidgram_wallpapers.cpp
+diff --git a/Telegram/SourceFiles/ayu/ayu_settings.cpp b/Telegram/SourceFiles/ayu/ayu_settings.cpp
+index 2711b7c..1e2defc 100644
+--- a/Telegram/SourceFiles/ayu/ayu_settings.cpp
++++ b/Telegram/SourceFiles/ayu/ayu_settings.cpp
+@@ -909,6 +909,12 @@ void AyuSettings::setShowStreamerToggleInDrawer(bool val) {
+ 	save();
+ }
+ 
++void AyuSettings::setMacOSLayout(bool val) {
++	if (_macOSLayout.current() == val) return;
++	_macOSLayout = val;
++	save();
++}
++
+ void AyuSettings::setShowGhostToggleInTray(bool val) {
+ 	if (_showGhostToggleInTray.current() == val) return;
+ 	_showGhostToggleInTray = val;
+@@ -1141,6 +1147,7 @@ void to_json(nlohmann::json &j, const AyuSettings &s) {
+ 		{"showNightModeToggleInDrawer", s._showNightModeToggleInDrawer.current()},
+ 		{"showGhostToggleInDrawer", s._showGhostToggleInDrawer.current()},
+ 		{"showStreamerToggleInDrawer", s._showStreamerToggleInDrawer.current()},
++		{"macOSLayout", s._macOSLayout.current()},
+ 		{"showGhostToggleInTray", s._showGhostToggleInTray.current()},
+ 		{"showStreamerToggleInTray", s._showStreamerToggleInTray.current()},
+ 		{"monoFont", s._monoFont.current()},
+@@ -1245,6 +1252,7 @@ void from_json(const nlohmann::json &j, AyuSettings &s) {
+ 	s._showNightModeToggleInDrawer = j.value("showNightModeToggleInDrawer", defaults._showNightModeToggleInDrawer.current());
+ 	s._showGhostToggleInDrawer = j.value("showGhostToggleInDrawer", defaults._showGhostToggleInDrawer.current());
+ 	s._showStreamerToggleInDrawer = j.value("showStreamerToggleInDrawer", defaults._showStreamerToggleInDrawer.current());
++	s._macOSLayout = j.value("macOSLayout", defaults._macOSLayout.current());
+ 	s._showGhostToggleInTray = j.value("showGhostToggleInTray", defaults._showGhostToggleInTray.current());
+ 	s._showStreamerToggleInTray = j.value("showStreamerToggleInTray", defaults._showStreamerToggleInTray.current());
+ 	s._monoFont = j.value("monoFont", defaults._monoFont.current());
+diff --git a/Telegram/SourceFiles/ayu/ayu_settings.h b/Telegram/SourceFiles/ayu/ayu_settings.h
+index 49e9bff..08cb869 100644
+--- a/Telegram/SourceFiles/ayu/ayu_settings.h
++++ b/Telegram/SourceFiles/ayu/ayu_settings.h
+@@ -329,6 +329,7 @@ public:
+ 	[[nodiscard]] bool showNightModeToggleInDrawer() const { return _showNightModeToggleInDrawer.current(); }
+ 	[[nodiscard]] bool showGhostToggleInDrawer() const { return _showGhostToggleInDrawer.current(); }
+ 	[[nodiscard]] bool showStreamerToggleInDrawer() const { return _showStreamerToggleInDrawer.current(); }
++	[[nodiscard]] bool macOSLayout() const { return _macOSLayout.current(); }
+ 	[[nodiscard]] bool showGhostToggleInTray() const { return _showGhostToggleInTray.current(); }
+ 	[[nodiscard]] bool showStreamerToggleInTray() const { return _showStreamerToggleInTray.current(); }
+ 	[[nodiscard]] const QString &monoFont() const { return _monoFont.current(); }
+@@ -416,6 +417,7 @@ public:
+ 	void setShowNightModeToggleInDrawer(bool val);
+ 	void setShowGhostToggleInDrawer(bool val);
+ 	void setShowStreamerToggleInDrawer(bool val);
++	void setMacOSLayout(bool val);
+ 	void setShowGhostToggleInTray(bool val);
+ 	void setShowStreamerToggleInTray(bool val);
+ 	void setMonoFont(const QString &val);
+@@ -568,6 +570,7 @@ public:
+ 	[[nodiscard]] rpl::producer<bool> showStreamerToggleInDrawerValue() const { return _showStreamerToggleInDrawer.value(); }
+ 	[[nodiscard]] rpl::producer<bool> showStreamerToggleInDrawerChanges() const { return _showStreamerToggleInDrawer.changes(); }
+ 	[[nodiscard]] rpl::producer<bool> showGhostToggleInTrayValue() const { return _showGhostToggleInTray.value(); }
++	[[nodiscard]] rpl::producer<bool> macOSLayoutValue() const { return _macOSLayout.value(); }
+ 	[[nodiscard]] rpl::producer<bool> showGhostToggleInTrayChanges() const { return _showGhostToggleInTray.changes(); }
+ 	[[nodiscard]] rpl::producer<bool> showStreamerToggleInTrayValue() const { return _showStreamerToggleInTray.value(); }
+ 	[[nodiscard]] rpl::producer<bool> showStreamerToggleInTrayChanges() const { return _showStreamerToggleInTray.changes(); }
+@@ -686,6 +689,7 @@ private:
+ 	rpl::variable<bool> _showNightModeToggleInDrawer = true;
+ 	rpl::variable<bool> _showGhostToggleInDrawer = true;
+ 	rpl::variable<bool> _showStreamerToggleInDrawer = false;
++	rpl::variable<bool> _macOSLayout = false;
+ 	rpl::variable<bool> _showGhostToggleInTray = true;
+ 	rpl::variable<bool> _showStreamerToggleInTray = false;
+ 	rpl::variable<bool> _hidePremiumStatuses = false;
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_appearance.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_appearance.cpp
+index 352d0ef..a5c92ab 100644
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_appearance.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_appearance.cpp
+@@ -412,6 +412,16 @@ const auto kMeta = BuildHelper({
+ 	auto ayu = AyuSectionBuilder(builder);
+ 
+ 	builder.addSkip();
++	ayu.addSettingToggle({
++		.id = u"voidgram/macOSLayout"_q,
++		.title = rpl::single(Lang::Id().startsWith(u"ru"_q)
++			? QString::fromUtf8("Режим macOS")
++			: QString("macOS mode")),
++		.getter = &AyuSettings::macOSLayout,
++		.setter = &AyuSettings::setMacOSLayout,
++		.icon = { &st::menuIconPalette },
++	});
++	ayu.addSectionDivider();
+ 	BuildAppIcon(builder, ayu);
+ 	BuildAvatarCorners(builder, ayu);
+ 	BuildAppearance(builder, ayu);
+diff --git a/Telegram/SourceFiles/boxes/add_contact_box.cpp b/Telegram/SourceFiles/boxes/add_contact_box.cpp
+index 73f2504..0e3bbf1 100644
+--- a/Telegram/SourceFiles/boxes/add_contact_box.cpp
++++ b/Telegram/SourceFiles/boxes/add_contact_box.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "boxes/add_contact_box.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "lang/lang_keys.h"
+ #include "base/call_delayed.h"
+@@ -631,7 +632,7 @@ void GroupInfoBox::prepare() {
+ 		top->setClickedCallback([=] {
+ 			*menu = base::make_unique_q<Ui::PopupMenu>(
+ 				top,
+-				st::popupMenuWithIcons);
++				VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 			const auto ttl = ttlPeriod();
+ 			const auto text = tr::lng_manage_messages_ttl_menu(tr::now)
+diff --git a/Telegram/SourceFiles/boxes/peer_list_box.cpp b/Telegram/SourceFiles/boxes/peer_list_box.cpp
+index ba5e226..6a78684 100644
+--- a/Telegram/SourceFiles/boxes/peer_list_box.cpp
++++ b/Telegram/SourceFiles/boxes/peer_list_box.cpp
+@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "boxes/peer_list_box.h"
++#include "voidgram/voidgram_panels.h"
++#include "ayu/ayu_settings.h"
++#include <QtGui/QPainterPath>
+ 
+ #include "boxes/peer_list_section_headers.h"
+ #include "boxes/peer_list_section_index.h"
+@@ -1204,6 +1207,11 @@ PeerListContent::PeerListContent(
+ , _controller(controller)
+ , _rowHeight(_st.item.height)
+ , _rowsScrollCache([this] { update(); }) {
++	AyuSettings::getInstance().macOSLayoutValue(
++	) | rpl::on_next([this](bool) {
++		_rowsScrollCache.clear();
++		update();
++	}, lifetime());
+ 	_controller->session().downloaderTaskFinished(
+ 	) | rpl::on_next([=] {
+ 		invalidateLoadedUserpics();
+@@ -1687,6 +1695,17 @@ void PeerListContent::clearSearchRows() {
+ void PeerListContent::paintEvent(QPaintEvent *e) {
+ 	Painter p(this);
+ 
++	// Resolve the account once per repaint, not for every row. Call and
++	// story pickers have their own palettes and custom row renderers.
++	_panelBrush = QBrush();
++	if (&_st == &st::peerListBox && _mode != Mode::Custom
++			&& VoidGram::Panels::Enabled()) {
++		if (const auto window = _controller->session().tryResolveWindow()) {
++			_panelBrush = VoidGram::Panels::ListBrush(
++				window, width(), _st.item.button.textBg->c);
++		}
++	}
++
+ 	const auto clip = e->rect();
+ 	const auto repaintByStatusAfter = _repaintByStatus.remainingTime();
+ 	auto repaintAfterMin = repaintByStatusAfter;
+@@ -1715,7 +1734,11 @@ void PeerListContent::paintEvent(QPaintEvent *e) {
+ 			}
+ 		}
+ 		for (const auto &rect : fill) {
+-			p.fillRect(rect, _st.item.button.textBg);
++			if (_panelBrush.style() != Qt::NoBrush) {
++				p.fillRect(rect, _panelBrush);
++			} else {
++				p.fillRect(rect, _st.item.button.textBg);
++			}
+ 		}
+ 	}
+ 	p.translate(0, rowsTopCached);
+@@ -2092,7 +2115,11 @@ crl::time PeerListContent::paintRow(
+ 				paintRowContent(q, now, index, false, 0);
+ 				const auto statusRect = row->statusIconRect();
+ 				if (!statusRect.isEmpty()) {
+-					q.fillRect(statusRect, st.button.textBg);
++					if (_panelBrush.style() != Qt::NoBrush && &st == &_st.item) {
++						q.fillRect(statusRect, _panelBrush);
++					} else {
++						q.fillRect(statusRect, st.button.textBg);
++					}
+ 				}
+ 			});
+ 		if (!row->statusIconRect().isEmpty()) {
+@@ -2130,8 +2157,32 @@ void PeerListContent::paintRowContent(
+ 		}
+ 	});
+ 
+-	p.fillRect(0, 0, outerWidth, _rowHeight, bg);
+-	row->paintRipple(p, st, 0, 0, outerWidth);
++	if (_panelBrush.style() == Qt::NoBrush || &st != &_st.item) {
++		p.fillRect(0, 0, outerWidth, _rowHeight, bg);
++		row->paintRipple(p, st, 0, 0, outerWidth);
++	} else {
++		const auto rect = QRect(0, 0, outerWidth, _rowHeight);
++		p.fillRect(rect, _panelBrush);
++		const auto dx = style::ConvertScale(6);
++		const auto dy = style::ConvertScale(2);
++		const auto radius = style::ConvertScale(9);
++		auto path = QPainterPath();
++		path.addRoundedRect(rect.adjusted(dx, dy, -dx, -dy), radius, radius);
++		p.save();
++		p.setRenderHint(QPainter::Antialiasing);
++		if (selected) {
++			p.fillPath(path, st.button.textBgOver->c);
++		} else if (const auto skip = st.namePosition.x(); outerWidth > skip + dx) {
++			const auto pixel = 1. / p.device()->devicePixelRatioF();
++			auto ink = st::contactsNameFg->c;
++			ink.setAlpha(30);
++			p.fillRect(QRectF(style::RightToLeft() ? dx : skip, _rowHeight - pixel,
++				outerWidth - skip - dx, pixel), ink);
++		}
++		p.setClipPath(path, Qt::IntersectClip);
++		row->paintRipple(p, st, 0, 0, outerWidth);
++		p.restore();
++	}
+ 	row->paintUserpic(
+ 		p,
+ 		st,
+diff --git a/Telegram/SourceFiles/boxes/peer_list_box.h b/Telegram/SourceFiles/boxes/peer_list_box.h
+index eca7674..1968997 100644
+--- a/Telegram/SourceFiles/boxes/peer_list_box.h
++++ b/Telegram/SourceFiles/boxes/peer_list_box.h
+@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ #include "ui/layers/box_content.h"
+ #include "ui/rows_scroll_cache.h"
+ #include "base/timer.h"
++#include <QtGui/QBrush>
+ 
+ namespace style {
+ struct PeerList;
+@@ -940,6 +941,7 @@ private:
+ 	void initDecorateWidget(Ui::RpWidget *widget);
+ 
+ 	const style::PeerList &_st;
++	QBrush _panelBrush;
+ 	not_null<PeerListController*> _controller;
+ 	PeerListSearchMode _searchMode = PeerListSearchMode::Disabled;
+ 
+diff --git a/Telegram/SourceFiles/boxes/peers/edit_contact_box.cpp b/Telegram/SourceFiles/boxes/peers/edit_contact_box.cpp
+index 0567d51..eab3e57 100644
+--- a/Telegram/SourceFiles/boxes/peers/edit_contact_box.cpp
++++ b/Telegram/SourceFiles/boxes/peers/edit_contact_box.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "boxes/peers/edit_contact_box.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_peer_photo.h"
+ #include "api/api_text_entities.h"
+@@ -799,7 +800,7 @@ void Controller::setupSharePhoneNumber() {
+ void Controller::showPhotoMenu(bool suggest) {
+ 	_photoMenu = base::make_unique_q<Ui::PopupMenu>(
+ 		_box,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 	QObject::connect(_photoMenu.get(), &QObject::destroyed, [=] {
+ 		finishIconAnimation(suggest);
+diff --git a/Telegram/SourceFiles/boxes/share_box.cpp b/Telegram/SourceFiles/boxes/share_box.cpp
+index c9bfebb..477b8aa 100644
+--- a/Telegram/SourceFiles/boxes/share_box.cpp
++++ b/Telegram/SourceFiles/boxes/share_box.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "boxes/share_box.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_premium.h"
+ #include "base/call_delayed.h"
+@@ -558,7 +559,7 @@ void ShareBox::showMenu(not_null<Ui::RpWidget*> parent) {
+ 		_menu = nullptr;
+ 		return;
+ 	}
+-	_menu.emplace(parent, st::popupMenuWithIcons);
++	_menu.emplace(parent, VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 	if (_descriptor.forwardOptions.show) {
+ 		auto createView = [&](rpl::producer<QString> &&text, bool checked) {
+@@ -836,6 +837,7 @@ ShareBox::Inner::Inner(
+ 	std::make_unique<Dialogs::IndexedList>(
+ 		Dialogs::SortMode::Add))
+ , _chatsIndexed(_defaultChatsIndexed.get()) {
++	VoidGram::Panels::Watch(this);
+ 	_rowsTop = st::shareRowsTop;
+ 	_rowHeight = st::shareRowHeight;
+ 	setAttribute(Qt::WA_OpaquePaintEvent);
+@@ -1208,6 +1210,20 @@ void ShareBox::Inner::paintChat(
+ 	auto outerWidth = width();
+ 	auto photoLeft = (_rowWidth - (_st.item.checkbox.imageRadius * 2)) / 2;
+ 	auto photoTop = st::sharePhotoTop;
++	if (index == _active && &_st == &st::shareBoxList && VoidGram::Panels::Enabled()) {
++		const auto inset = style::ConvertScale(2);
++		const auto radius = style::ConvertScale(10);
++		auto ink = _st.item.nameFgChecked->c;
++		p.save();
++		p.setRenderHint(QPainter::Antialiasing);
++		ink.setAlpha(65);
++		p.setPen(QPen(ink, 0));
++		ink.setAlpha(23);
++		p.setBrush(ink);
++		p.drawRoundedRect(myrtlrect(x, y, _rowWidth, _rowHeight)
++			.adjusted(inset, inset, -inset, -inset), radius, radius);
++		p.restore();
++	}
+ 	chat->checkbox.paint(p, x + photoLeft, y + photoTop, outerWidth);
+ 
+ 	if (chat->restriction) {
+@@ -1257,7 +1273,14 @@ void ShareBox::Inner::paintEvent(QPaintEvent *e) {
+ 
+ 	auto r = e->rect();
+ 	p.setClipRect(r);
+-	p.fillRect(r, _st.bg);
++	const auto window = (&_st == &st::shareBoxList && VoidGram::Panels::Enabled())
++		? _descriptor.session->tryResolveWindow()
++		: nullptr;
++	if (window) {
++		p.fillRect(r, VoidGram::Panels::ListBrush(window, width(), _st.bg->c));
++	} else {
++		p.fillRect(r, _st.bg);
++	}
+ 	auto yFrom = r.y(), yTo = r.y() + r.height();
+ 	auto rowFrom = yFrom / _rowHeight;
+ 	auto rowTo = (yTo + _rowHeight - 1) / _rowHeight;
+diff --git a/Telegram/SourceFiles/dialogs/dialogs_inner_widget.cpp b/Telegram/SourceFiles/dialogs/dialogs_inner_widget.cpp
+index e8dd8b3..42b8946 100644
+--- a/Telegram/SourceFiles/dialogs/dialogs_inner_widget.cpp
++++ b/Telegram/SourceFiles/dialogs/dialogs_inner_widget.cpp
+@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "dialogs/dialogs_inner_widget.h"
++#include "voidgram/voidgram_panels.h"
++#include "ayu/ayu_settings.h"
++
+ 
+ #include "dialogs/dialogs_three_state_icon.h"
+ #include "dialogs/ui/chat_search_empty.h"
+@@ -319,6 +322,13 @@ InnerWidget::InnerWidget(
+ 	setAttribute(Qt::WA_OpaquePaintEvent, true);
+ 	setAccessibleName(tr::lng_recent_chats(tr::now));
+ 
++	AyuSettings::getInstance().macOSLayoutValue(
++	) | rpl::on_next([this](bool) {
++		_rowsScrollCache.clear();
++		_cachedRows.clear();
++		update();
++	}, lifetime());
++
+ 	_communityViewable.setRepaint([=] { update(); });
+ 
+ 	style::PaletteChanged(
+@@ -1221,7 +1231,11 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
+ 							row->userpicView())
+ 						: std::pair<uint64, uint64>();
+ 					if (!cached.badge.isEmpty()) {
+-						q.fillRect(cached.badge, st::dialogsBg);
++						if (VoidGram::Panels::Enabled()) {
++							q.fillRect(cached.badge, context.currentBg);
++						} else {
++							q.fillRect(cached.badge, st::dialogsBg);
++						}
+ 					}
+ 					_cachedRows[cacheKey] = std::move(cached);
+ 				});
+@@ -2033,10 +2047,13 @@ void InnerWidget::paintPeerSearchResult(
+ }
+ 
+ QBrush InnerWidget::currentBg() const {
+-	return anim::brush(
++	const auto brush = anim::brush(
+ 		st::dialogsBg,
+ 		st::dialogsBgOver,
+ 		_childListShown.current().shown);
++	return VoidGram::Panels::Enabled()
++		? VoidGram::Panels::ListBrush(_controller, width(), brush.color())
++		: brush;
+ }
+ 
+ void InnerWidget::paintSearchTags(
+@@ -4071,7 +4088,9 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
+ 
+ 	_menu = base::make_unique_q<Ui::PopupMenu>(
+ 		this,
+-		row.fullId ? st::defaultPopupMenu : st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(row.fullId
++			? st::defaultPopupMenu
++			: st::popupMenuExpandedSeparator));
+ 	if (row.fullId) {
+ 		if (session().supportMode()) {
+ 			fillSupportSearchMenu(_menu.get());
+@@ -4122,7 +4141,7 @@ void InnerWidget::showSponsoredMenu(int peerSearchIndex, QPoint globalPos) {
+ 	_peerSearchMenu = peerSearchIndex;
+ 	_menu = base::make_unique_q<Ui::PopupMenu>(
+ 		this,
+-		st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 	const auto peer = entry->peer;
+ 	const auto remove = crl::guard(this, [=] {
+ 		_sponsoredRemoved.emplace(peer);
+@@ -5945,7 +5964,7 @@ bool InnerWidget::chooseRow(
+ 	} else if (_selectedChatTypeFilter) {
+ 		_menu = base::make_unique_q<Ui::PopupMenu>(
+ 			this,
+-			st::popupMenuWithIcons);
++			VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 		_menu->addAction(tr::lng_search_filter_from_archive(tr::now), [=] {
+ 			_changeSearchFromArchiveRequests.fire_copy(
+ 				!_searchState.fromArchive);
+diff --git a/Telegram/SourceFiles/dialogs/dialogs_widget.cpp b/Telegram/SourceFiles/dialogs/dialogs_widget.cpp
+index 2e76757..bc10877 100644
+--- a/Telegram/SourceFiles/dialogs/dialogs_widget.cpp
++++ b/Telegram/SourceFiles/dialogs/dialogs_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "dialogs/dialogs_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "base/call_delayed.h"
+ #include "base/qt/qt_key_modifiers.h"
+@@ -1264,6 +1265,7 @@ void Widget::setupScrollUpButton() {
+ 	// The button floats over the bottom of the list, but it is created long
+ 	// before it, so the scroll has to order the two - and it is an overlay,
+ 	// not something laid out beside the list.
++	VoidGram::Panels::Watch(this);
+ 	_scroll->setVisualTabOrder(true);
+ 	_scrollToTop->setVisualTabOrderOverlay(true);
+ 
+@@ -4997,7 +4999,12 @@ void Widget::paintEvent(QPaintEvent *e) {
+ 		_childListShown.current());
+ 	auto above = QRect(0, 0, width(), _scroll->y());
+ 	if (above.intersects(r)) {
+-		p.fillRect(above.intersected(r), bg);
++		if (VoidGram::Panels::Enabled()) {
++			VoidGram::Panels::Paint(p, controller(), above, bg.color(),
++				VoidGram::Panels::Surface::Header);
++		} else {
++			p.fillRect(above.intersected(r), bg);
++		}
+ 	}
+ 
+ 	auto belowTop = _scroll->y() + _scroll->height();
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp b/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
+index d956199..0c3f51a 100644
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
+@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "dialogs/ui/dialogs_layout.h"
+ 
++#include "voidgram/voidgram_panels.h"
++
+ #include "base/options.h"
+ #include "base/unixtime.h"
+ #include "core/ui_integration.h"
+@@ -495,7 +497,34 @@ void PaintRow(
+ 	if (swipeTranslation) {
+ 		p.translate(swipeMirrored ? swipeTranslation : -swipeTranslation, 0);
+ 	}
+-	p.fillRect(geometry, bg);
++	const auto mac = VoidGram::Panels::Enabled()
++		&& !swipeTranslation
++		&& !fakeRow
++		&& geometry.width() > context.st->nameLeft + context.st->photoSize;
++	if (!mac) {
++		p.fillRect(geometry, bg);
++	} else {
++		p.fillRect(geometry, context.currentBg);
++		if (context.active || context.selected) {
++			const auto dx = style::ConvertScale(5);
++			const auto dy = style::ConvertScale(2);
++			const auto radius = style::ConvertScale(10);
++			p.save();
++			p.setRenderHint(QPainter::Antialiasing);
++			p.setPen(Qt::NoPen);
++			p.setBrush(bg);
++			p.drawRoundedRect(geometry.adjusted(dx, dy, -dx, -dy), radius, radius);
++			p.restore();
++		} else {
++			const auto skip = context.st->nameLeft;
++			p.fillRect(
++				rtl() ? 0 : skip,
++				geometry.height() - st::lineWidth,
++				geometry.width() - skip,
++				st::lineWidth,
++				st::shadowFg);
++		}
++	}
+ 	if (!(flags & Flag::TopicJumpRipple)) {
+ 		auto ripple = context.active
+ 			? st::dialogsRippleBgActive
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_suggestions.cpp b/Telegram/SourceFiles/dialogs/ui/dialogs_suggestions.cpp
+index 2bdf47a..1b8693a 100644
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_suggestions.cpp
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_suggestions.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "dialogs/ui/dialogs_suggestions.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_chat_participants.h"
+ #include "apiwrap.h"
+@@ -864,7 +865,7 @@ base::unique_qptr<Ui::PopupMenu> RecentsController::rowContextMenu(
+ 		not_null<PeerListRow*> row) {
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	const auto peer = row->peer();
+ 	const auto weak = base::make_weak(this);
+ 	const auto session = &this->session();
+@@ -1099,7 +1100,7 @@ base::unique_qptr<Ui::PopupMenu> MyChannelsController::rowContextMenu(
+ 		not_null<PeerListRow*> row) {
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	const auto peer = row->peer();
+ 	const auto addAction = Ui::Menu::CreateAddActionCallback(result);
+ 	Window::FillDialogsEntryMenu(
+@@ -1221,7 +1222,7 @@ base::unique_qptr<Ui::PopupMenu> RecentAppsController::rowContextMenu(
+ 		not_null<PeerListRow*> row) {
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	const auto peer = row->peer();
+ 	const auto weak = base::make_weak(this);
+ 	const auto session = &this->session();
+diff --git a/Telegram/SourceFiles/history/history_inner_widget.cpp b/Telegram/SourceFiles/history/history_inner_widget.cpp
+index df61c2a..fce6443 100644
+--- a/Telegram/SourceFiles/history/history_inner_widget.cpp
++++ b/Telegram/SourceFiles/history/history_inner_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/history_inner_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_polls.h"
+ #include "chat_helpers/stickers_emoji_pack.h"
+@@ -2995,7 +2996,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
+ 				_dragStateItem ? _dragStateItem->fullId() : FullMsgId()));
+ 		return;
+ 	}
+-	_menu = base::make_unique_q<Ui::PopupMenu>(this, st::popupMenuWithIcons);
++	_menu = base::make_unique_q<Ui::PopupMenu>(this, VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	if (linkUserpicPeerId) {
+ 		_widget->fillSenderUserpicMenu(
+ 			_menu.get(),
+diff --git a/Telegram/SourceFiles/history/history_widget.cpp b/Telegram/SourceFiles/history/history_widget.cpp
+index 520fd33..8a39f9f 100644
+--- a/Telegram/SourceFiles/history/history_widget.cpp
++++ b/Telegram/SourceFiles/history/history_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/history_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_compose_with_ai.h"
+ #include "api/api_editing.h"
+@@ -401,6 +402,7 @@ HistoryWidget::HistoryWidget(
+ 	// the gift button of the mute bar is set up before the one placed to
+ 	// its left. The outer ordering above sees each of them as a single
+ 	// child and keeps whatever order they have, so they arrange themselves.
++	VoidGram::Panels::Watch(this);
+ 	_topBar->setVisualTabOrder(true);
+ 	_topBars->setVisualTabOrder(true);
+ 	_muteUnmute->setVisualTabOrder(true);
+@@ -9691,7 +9693,7 @@ void HistoryWidget::checkPinnedBarState() {
+ 	_pinnedBar = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
+ 		return controller()->isGifPausedAtLeastFor(
+ 			Window::GifPauseReason::Any);
+-	}, controller()->gifPauseLevelChanged());
++	}, controller()->gifPauseLevelChanged(), controller());
+ 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
+ 		_peer,
+ 		MsgId(0), // topicRootId
+@@ -11347,7 +11349,26 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
+ 	}
+ 	p.setInactive(
+ 		controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
+-	p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
++	const auto panel = myrtlrect(0, backy, width(), backh);
++	if (VoidGram::Panels::Enabled()) {
++		VoidGram::Panels::Paint(p, controller(), panel, st::historyReplyBg->c,
++			VoidGram::Panels::Surface::Composer);
++		if (_field->isVisible() && !_field->geometry().isEmpty()) {
++			const auto pad = std::max(1, st::historySendPadding / 2);
++			const auto field = QRectF(_field->geometry()).adjusted(-pad, -pad, pad, pad);
++			const auto radius = 2 * pad;
++			auto ink = st::historyComposeAreaFg->c;
++			ink.setAlpha(48);
++			p.save();
++			p.setRenderHint(QPainter::Antialiasing);
++			p.setPen(QPen(ink, 0));
++			p.setBrush(st::historyComposeAreaBg);
++			p.drawRoundedRect(field, radius, radius);
++			p.restore();
++		}
++	} else {
++		p.fillRect(panel, st::historyReplyBg);
++	}
+ 
+ 	const auto media = (!_previewDrawPreview && drawMsgText)
+ 		? drawMsgText->media()
+diff --git a/Telegram/SourceFiles/history/view/controls/history_view_compose_controls.cpp b/Telegram/SourceFiles/history/view/controls/history_view_compose_controls.cpp
+index bb0c43d..2f81356 100644
+--- a/Telegram/SourceFiles/history/view/controls/history_view_compose_controls.cpp
++++ b/Telegram/SourceFiles/history/view/controls/history_view_compose_controls.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/view/controls/history_view_compose_controls.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "base/call_delayed.h"
+ #include "base/event_filter.h"
+@@ -2779,6 +2780,7 @@ void ComposeControls::init() {
+ 		updateOuterGeometry(rect);
+ 	}, _wrap->lifetime());
+ 
++	VoidGram::Panels::Watch(_wrap.get());
+ 	_wrap->paintRequest(
+ 	) | rpl::on_next([=](QRect clip) {
+ 		auto p = QPainter(_wrap.get());
+@@ -5676,6 +5678,13 @@ void ComposeControls::updateAttachBotsMenu() {
+ }
+ 
+ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
++	if (VoidGram::Panels::Enabled() && !_backgroundRect && !full.isEmpty()) {
++		if (const auto controller = _show->resolveWindow()) {
++			VoidGram::Panels::Paint(p, controller, full, _st.bg->c,
++				VoidGram::Panels::Surface::Bottom);
++			return;
++		}
++	}
+ 	if (_backgroundRect) {
+ 		auto hq = PainterHighQualityEnabler(p);
+ 		p.setBrush(_st.bg);
+@@ -6624,7 +6633,7 @@ void ShowPhotoEditSpoilerMenu(
+ 		: (preview && media->hasSpoiler());
+ 	const auto menu = Ui::CreateChild<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	Menu::AddCheckedAction(
+ 		menu,
+ 		tr::lng_context_spoiler_effect(tr::now),
+diff --git a/Telegram/SourceFiles/history/view/controls/history_view_top_controls.cpp b/Telegram/SourceFiles/history/view/controls/history_view_top_controls.cpp
+index 1040b76..f28d2bb 100644
+--- a/Telegram/SourceFiles/history/view/controls/history_view_top_controls.cpp
++++ b/Telegram/SourceFiles/history/view/controls/history_view_top_controls.cpp
+@@ -364,7 +364,7 @@ rpl::producer<int> TopControls::heightValue() const {
+ void TopControls::setupRootView() {
+ 	_repliesRootView = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
+ 		return _controller->isGifPausedAtLeastFor(Window::GifPauseReason::Any);
+-	}, _controller->gifPauseLevelChanged());
++	}, _controller->gifPauseLevelChanged(), _controller);
+ 	_repliesRootView->setContent(rpl::combine(
+ 		RootViewContent(
+ 			_history,
+@@ -821,7 +821,7 @@ void TopControls::checkPinnedBarState() {
+ 	_pinnedBar = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
+ 		return _controller->isGifPausedAtLeastFor(
+ 			Window::GifPauseReason::Any);
+-	}, _controller->gifPauseLevelChanged());
++	}, _controller->gifPauseLevelChanged(), _controller);
+ 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
+ 		_history->peer,
+ 		topicRootId,
+diff --git a/Telegram/SourceFiles/history/view/history_view_context_menu.cpp b/Telegram/SourceFiles/history/view/history_view_context_menu.cpp
+index 490737b..73591a2 100644
+--- a/Telegram/SourceFiles/history/view/history_view_context_menu.cpp
++++ b/Telegram/SourceFiles/history/view/history_view_context_menu.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/view/history_view_context_menu.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_attached_stickers.h"
+ #include "api/api_editing.h"
+@@ -1996,7 +1997,7 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
+ 
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		list,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 	// Build the full message menu.
+ 	FillContextMenuItems(result, list, request, hasPollOption);
+@@ -2645,7 +2646,7 @@ void ShowTagMenu(
+ 	const auto owner = &controller->session().data();
+ 	*menu = base::make_unique_q<Ui::PopupMenu>(
+ 		context,
+-		st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 	(*menu)->addAction(tr::lng_context_filter_by_tag(tr::now), [=] {
+ 		HashtagClickHandler(SearchTagToQuery(id)).onClick({
+ 			.button = Qt::LeftButton,
+@@ -2688,7 +2689,7 @@ void ShowTagInListMenu(
+ 		not_null<Window::SessionController*> controller) {
+ 	*menu = base::make_unique_q<Ui::PopupMenu>(
+ 		context,
+-		st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 
+ 	AddEditTagAction(menu->get(), id, controller);
+ 	AddTagPackAction(menu->get(), id, controller);
+diff --git a/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp b/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
+index bb75eeb..50d1697 100644
+--- a/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
++++ b/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/view/history_view_top_bar_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "history/history.h"
+ #include "history/view/history_view_send_action.h"
+@@ -190,6 +191,8 @@ TopBarWidget::TopBarWidget(
+ 		);
+ 	});
+ 
++	VoidGram::Panels::Watch(this);
++
+ 	AyuSettings::getInstance().quickAdminShortcutsChanges(
+ 	) | rpl::on_next([=](bool) {
+ 		updateControlsVisibility();
+@@ -400,8 +403,8 @@ bool TopBarWidget::createMenu(
+ 	_menu = base::make_unique_q<Ui::PopupMenu>(
+ 		this,
+ 		withIcons
+-			? st::popupMenuExpandedSeparator
+-			: st::defaultPopupMenu);
++			? VoidGram::Panels::Menu(st::popupMenuExpandedSeparator)
++			: VoidGram::Panels::Menu(st::defaultPopupMenu));
+ 	_menu->setDestroyedCallback([
+ 			weak = base::make_weak(this),
+ 			menu = _menu.get()] {
+@@ -559,7 +562,14 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
+ 		: -st::topBarHeight;
+ 	const auto slidingTop = std::max(selectedButtonsTop, searchFieldTop);
+ 
+-	p.fillRect(QRect(0, 0, width(), st::topBarHeight), st::topBarBg);
++	const auto bar = QRect(0, 0, width(), st::topBarHeight);
++	if (VoidGram::Panels::Enabled() && _activeChat.key.history()
++			&& _activeChat.section == Section::History) {
++		VoidGram::Panels::Paint(p, _controller, bar, st::topBarBg->c,
++			VoidGram::Panels::Surface::ChatHeader);
++	} else {
++		p.fillRect(bar, st::topBarBg);
++	}
+ 	if (slidingTop < 0) {
+ 		p.translate(0, slidingTop + st::topBarHeight);
+ 		paintTopBar(p);
+diff --git a/Telegram/SourceFiles/history/view/history_view_translate_bar.cpp b/Telegram/SourceFiles/history/view/history_view_translate_bar.cpp
+index 8470a55..139866b 100644
+--- a/Telegram/SourceFiles/history/view/history_view_translate_bar.cpp
++++ b/Telegram/SourceFiles/history/view/history_view_translate_bar.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/view/history_view_translate_bar.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "boxes/translate_box.h"
+ #include "ui/boxes/about_cocoon_box.h"
+@@ -294,9 +295,16 @@ void TranslateBar::setup(not_null<History*> history) {
+ 	button->resize(0, st::historyTranslateBarHeight);
+ 	button->setAttribute(Qt::WA_OpaquePaintEvent);
+ 
++	VoidGram::Panels::Watch(button);
+ 	button->paintRequest(
+ 	) | rpl::on_next([=](QRect clip) {
+-		QPainter(button).fillRect(clip, st::historyComposeButtonBg);
++		auto p = QPainter(button);
++		if (VoidGram::Panels::Enabled()) {
++			VoidGram::Panels::Paint(p, _controller, button->rect(),
++				st::historyComposeButtonBg->c, VoidGram::Panels::Surface::Header);
++		} else {
++			p.fillRect(clip, st::historyComposeButtonBg);
++		}
+ 	}, button->lifetime());
+ 
+ 	button->setClickedCallback([=] {
+diff --git a/Telegram/SourceFiles/info/info_content_widget.cpp b/Telegram/SourceFiles/info/info_content_widget.cpp
+index a0a9211..ee62a29 100644
+--- a/Telegram/SourceFiles/info/info_content_widget.cpp
++++ b/Telegram/SourceFiles/info/info_content_widget.cpp
+@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "info/info_content_widget.h"
++#include "voidgram/voidgram_panels.h"
++#include "ayu/ayu_settings.h"
++#include <algorithm>
+ 
+ #include "api/api_who_reacted.h"
+ #include "boxes/peer_list_box.h"
+@@ -83,6 +86,7 @@ ContentWidget::ContentWidget(
+ 		: st::defaultScrollArea)) {
+ 	using namespace rpl::mappers;
+ 
++	VoidGram::Panels::Watch(this);
+ 	setAttribute(Qt::WA_OpaquePaintEvent);
+ 	_controller->wrapValue(
+ 	) | rpl::on_next([this](Wrap value) {
+@@ -159,16 +163,20 @@ bool ContentWidget::isStackBottom() const {
+ 
+ void ContentWidget::paintEvent(QPaintEvent *e) {
+ 	auto p = QPainter(this);
+-	if (_paintPadding.isNull()) {
+-		p.fillRect(e->rect(), _bg);
+-	} else {
+-		const auto &r = e->rect();
+-		const auto padding = QMargins(
++	auto clip = e->rect();
++	if (!_paintPadding.isNull()) {
++		clip += QMargins(
+ 			0,
+-			std::min(0, (r.top() - _paintPadding.top())),
++			std::min(0, clip.top() - _paintPadding.top()),
+ 			0,
+-			std::min(0, (r.bottom() - _paintPadding.bottom())));
+-		p.fillRect(r + padding, _bg);
++			std::min(0, clip.bottom() - _paintPadding.bottom()));
++	}
++	if (VoidGram::Panels::Enabled()) {
++		p.setClipRect(clip);
++		VoidGram::Panels::Paint(p, _controller->parentController(), rect(),
++			_bg->c, VoidGram::Panels::Surface::Page);
++	} else {
++		p.fillRect(clip, _bg);
+ 	}
+ }
+ 
+@@ -224,6 +232,14 @@ Ui::RpWidget *ContentWidget::doSetInnerWidget(
+ 			updateInnerPadding();
+ 		}
+ 	}, _innerWrap->lifetime());
++	if (_controller->section().type() == Section::Type::Settings) {
++		rpl::combine(
++			_scroll->widthValue(),
++			AyuSettings::getInstance().macOSLayoutValue()
++		) | rpl::on_next([this](int, bool) {
++			updateInnerPadding();
++		}, _innerWrap->lifetime());
++	}
+ 	updateInnerPadding();
+ 
+ 	return _innerWrap->entity();
+@@ -295,7 +311,12 @@ void ContentWidget::applyAdditionalScroll(int additionalScroll) {
+ 
+ void ContentWidget::updateInnerPadding() {
+ 	const auto addedToBottom = std::max(_additionalScroll, _addedHeight);
+-	_innerWrap->setPadding({ 0, _innerTopReserve, 0, addedToBottom });
++	const auto inset = (VoidGram::Panels::Enabled()
++			&& _controller->section().type() == Section::Type::Settings)
++		? std::clamp((_scroll->width() - style::ConvertScale(340)) / 2,
++			0, style::ConvertScale(14))
++		: 0;
++	_innerWrap->setPadding({ inset, _innerTopReserve, inset, addedToBottom });
+ }
+ 
+ void ContentWidget::setInnerTopReserve(int reserve) {
+diff --git a/Telegram/SourceFiles/info/info_top_bar.cpp b/Telegram/SourceFiles/info/info_top_bar.cpp
+index 7bbb76a..ce610cf 100644
+--- a/Telegram/SourceFiles/info/info_top_bar.cpp
++++ b/Telegram/SourceFiles/info/info_top_bar.cpp
+@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "info/info_top_bar.h"
++#include "voidgram/voidgram_panels.h"
++#include "window/window_session_controller.h"
++#include <QtGui/QPainterPath>
+ 
+ #include "dialogs/ui/dialogs_stories_list.h"
+ #include "lang/lang_keys.h"
+@@ -47,6 +50,7 @@ TopBar::TopBar(
+ 	if (_st.radius) {
+ 		_roundRect.emplace(_st.radius, _st.bg);
+ 	}
++	VoidGram::Panels::Watch(this);
+ 	setAttribute(Qt::WA_OpaquePaintEvent, !_roundRect);
+ 	setSelectedItems(std::move(selectedItems));
+ 	updateControlsVisibility(anim::type::instant);
+@@ -482,7 +486,17 @@ void TopBar::paintEvent(QPaintEvent *e) {
+ 		_highlight = false;
+ 		startHighlightAnimation();
+ 	}
+-	if (!_roundRect) {
++	if (VoidGram::Panels::Enabled() && highlight <= 0.) {
++		if (_roundRect) {
++			auto path = QPainterPath();
++			path.addRoundedRect(QRectF(rect()).adjusted(0, 0, 0, _st.radius),
++				_st.radius, _st.radius);
++			p.setRenderHint(QPainter::Antialiasing);
++			p.setClipPath(path, Qt::IntersectClip);
++		}
++		VoidGram::Panels::Paint(p, _navigation->parentController(),
++			rect(), _st.bg->c, VoidGram::Panels::Surface::Header);
++	} else if (!_roundRect) {
+ 		const auto brush = anim::brush(_st.bg, _st.highlightBg, highlight);
+ 		p.fillRect(e->rect(), brush);
+ 	} else if (highlight > 0.) {
+diff --git a/Telegram/SourceFiles/info/info_wrap_widget.cpp b/Telegram/SourceFiles/info/info_wrap_widget.cpp
+index 10aa032..c7eb169 100644
+--- a/Telegram/SourceFiles/info/info_wrap_widget.cpp
++++ b/Telegram/SourceFiles/info/info_wrap_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "info/info_wrap_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "info/profile/info_profile_widget.h"
+ #include "info/profile/info_profile_values.h"
+@@ -666,7 +667,7 @@ void WrapWidget::showTopBarMenu(bool check) {
+ 	}
+ 	_topBarMenu = base::make_unique_q<Ui::PopupMenu>(
+ 		QWidget::window(),
+-		st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 
+ 	_topBarMenu->setDestroyedCallback([this] {
+ 		InvokeQueued(this, [this] { _topBarMenu = nullptr; });
+diff --git a/Telegram/SourceFiles/info/media/info_media_list_widget.cpp b/Telegram/SourceFiles/info/media/info_media_list_widget.cpp
+index 9180b25..ac83410 100644
+--- a/Telegram/SourceFiles/info/media/info_media_list_widget.cpp
++++ b/Telegram/SourceFiles/info/media/info_media_list_widget.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "info/media/info_media_list_widget.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "info/global_media/info_global_media_provider.h"
+ #include "info/media/info_media_common.h"
+@@ -1480,7 +1481,7 @@ void ListWidget::showContextMenu(
+ 
+ 	_contextMenu = base::make_unique_q<Ui::PopupMenu>(
+ 		this,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	if (item->isHistoryEntry()) {
+ 		_contextMenu->addAction(
+ 			tr::lng_context_to_msg(tr::now),
+diff --git a/Telegram/SourceFiles/info/profile/info_profile_top_bar.cpp b/Telegram/SourceFiles/info/profile/info_profile_top_bar.cpp
+index c479462..fc264c5 100644
+--- a/Telegram/SourceFiles/info/profile/info_profile_top_bar.cpp
++++ b/Telegram/SourceFiles/info/profile/info_profile_top_bar.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "info/profile/info_profile_top_bar.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_peer_colors.h"
+ #include "api/api_peer_photo.h"
+@@ -344,6 +345,7 @@ TopBar::TopBar(
+ 	not_null<Ui::RpWidget*> parent,
+ 	Descriptor descriptor)
+ : RpWidget(parent)
++, _panelController(descriptor.controller)
+ , _peer(descriptor.peer
+ 	? descriptor.peer
+ 	: descriptor.key.peer())
+@@ -465,6 +467,7 @@ TopBar::TopBar(
+ 	return owned;
+ }())
+ , _backToggles(std::move(descriptor.backToggles)) {
++	VoidGram::Panels::Watch(this);
+ 	setObjectName(u"profileTopBar"_q);
+ 	_peer->updateFull();
+ 	_communityEffect = (_source == Source::Community);
+@@ -1557,7 +1560,7 @@ void TopBar::setupUserpicButton(
+ 		if (button == Qt::RightButton && hasMenu()) {
+ 			*menu = base::make_unique_q<Ui::PopupMenu>(
+ 				this,
+-				st::popupMenuWithIcons);
++				VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 			if (_peer->userpicPhotoId()) {
+ 				(*menu)->addAction(
+@@ -1928,7 +1931,20 @@ void TopBar::paintEdges(
+ }
+ 
+ void TopBar::paintEdges(QPainter &p, const QRect &clip) const {
+-	if (!_solidBg) {
++	if (!_solidBg && VoidGram::Panels::Enabled()) {
++		p.save();
++		if (clipTouchesRoundedCorners(clip)) {
++			auto path = QPainterPath();
++			const auto radius = st::boxRadius;
++			path.addRoundedRect(QRectF(rect()).adjusted(0, 0, 0, radius + 1),
++				radius, radius);
++			p.setRenderHint(QPainter::Antialiasing);
++			p.setClipPath(path, Qt::IntersectClip);
++		}
++		VoidGram::Panels::Paint(p, _panelController, rect(),
++			st::boxDividerBg->c, VoidGram::Panels::Surface::Header);
++		p.restore();
++	} else if (!_solidBg) {
+ 		paintEdges(p, clip, st::boxDividerBg);
+ 	} else {
+ 		paintEdges(p, clip, *_solidBg);
+@@ -3228,7 +3244,7 @@ void TopBar::showTopBarMenu(
+ 	}
+ 	_peerMenu = base::make_unique_q<Ui::PopupMenu>(
+ 		QWidget::window(),
+-		st::popupMenuExpandedSeparator);
++		VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 
+ 	_peerMenu->setDestroyedCallback([this] {
+ 		InvokeQueued(this, [this] { _peerMenu = nullptr; });
+diff --git a/Telegram/SourceFiles/info/profile/info_profile_top_bar.h b/Telegram/SourceFiles/info/profile/info_profile_top_bar.h
+index 960d96f..257f83b 100644
+--- a/Telegram/SourceFiles/info/profile/info_profile_top_bar.h
++++ b/Telegram/SourceFiles/info/profile/info_profile_top_bar.h
+@@ -253,6 +253,7 @@ private:
+ 	[[nodiscard]] auto effectiveCollectible()
+ 	const -> std::shared_ptr<Data::EmojiStatusCollectible>;
+ 
++	const not_null<Window::SessionController*> _panelController;
+ 	const not_null<PeerData*> _peer;
+ 	Data::ForumTopic *_topic = nullptr;
+ 	const Key _key;
+diff --git a/Telegram/SourceFiles/menu/menu_mute.cpp b/Telegram/SourceFiles/menu/menu_mute.cpp
+index 95e9a0b..19a4f28 100644
+--- a/Telegram/SourceFiles/menu/menu_mute.cpp
++++ b/Telegram/SourceFiles/menu/menu_mute.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "menu/menu_mute.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "boxes/ringtones_box.h"
+ #include "data/data_session.h"
+@@ -201,7 +202,7 @@ void PickMuteBox(
+ 		}
+ 		state->menu = base::make_unique_q<Ui::PopupMenu>(
+ 			top,
+-			st::popupMenuWithIcons);
++			VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 		state->menu->addAction(
+ 			tr::lng_manage_messages_ttl_after_custom(tr::now),
+ 			[=] { box->getDelegate()->show(Box(MuteBox, descriptor)); },
+@@ -392,7 +393,7 @@ void SetupMuteMenu(
+ 		} else if (const auto descriptor = makeDescriptor()) {
+ 			state->menu = base::make_unique_q<Ui::PopupMenu>(
+ 				parent,
+-				st::popupMenuWithIcons);
++				VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 			FillMuteMenu(state->menu.get(), *descriptor, show);
+ 			state->menu->popup(positionCallback
+ 				? positionCallback()
+diff --git a/Telegram/SourceFiles/menu/menu_send.cpp b/Telegram/SourceFiles/menu/menu_send.cpp
+index f608ad5..ce3b32b 100644
+--- a/Telegram/SourceFiles/menu/menu_send.cpp
++++ b/Telegram/SourceFiles/menu/menu_send.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "menu/menu_send.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "menu/menu_checked_action.h"
+ 
+@@ -864,7 +865,7 @@ void SetupMenuAndShortcuts(
+ 	const auto showMenu = [=] {
+ 		*menu = base::make_unique_q<Ui::PopupMenu>(
+ 			button,
+-			stOverride ? *stOverride : st::popupMenuWithIcons);
++			stOverride ? *stOverride : VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 		const auto result = FillSendMenu(
+ 			*menu,
+ 			maybeShow,
+@@ -943,7 +944,7 @@ void SetupReadAllMenu(
+ 		}
+ 		state->menu = base::make_unique_q<Ui::PopupMenu>(
+ 			button,
+-			st::popupMenuWithIcons);
++			VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 		state->menu->addAction(text, [=] {
+ 			const auto strong = thread.get();
+ 			if (!strong || !state->sentForEntries.emplace(thread).second) {
+diff --git a/Telegram/SourceFiles/menu/menu_ttl.cpp b/Telegram/SourceFiles/menu/menu_ttl.cpp
+index 9c4db84..8d972fc 100644
+--- a/Telegram/SourceFiles/menu/menu_ttl.cpp
++++ b/Telegram/SourceFiles/menu/menu_ttl.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "menu/menu_ttl.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "lang/lang_keys.h"
+ #include "ui/boxes/confirm_box.h"
+@@ -267,7 +268,7 @@ void SetupTTLMenu(
+ 		}
+ 		state->menu = base::make_unique_q<Ui::PopupMenu>(
+ 			parent,
+-			st::popupMenuExpandedSeparator);
++			VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 		FillTTLMenu(state->menu.get(), args);
+ 		state->menu->popup(QCursor::pos());
+ 	}, parent->lifetime());
+diff --git a/Telegram/SourceFiles/settings/sections/settings_main.cpp b/Telegram/SourceFiles/settings/sections/settings_main.cpp
+index 8b962d5..d42c401 100644
+--- a/Telegram/SourceFiles/settings/sections/settings_main.cpp
++++ b/Telegram/SourceFiles/settings/sections/settings_main.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "settings/sections/settings_main.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "settings/settings_common_session.h"
+ 
+@@ -186,6 +187,15 @@ Cover::Cover(
+ , _username(this, st::infoProfileMegagroupCover.status) {
+ 	_user->updateFull();
+ 
++	VoidGram::Panels::Watch(this);
++	paintRequest(
++	) | rpl::on_next([=] {
++		if (VoidGram::Panels::Enabled()) {
++			auto p = QPainter(this);
++			VoidGram::Panels::Paint(p, _controller, rect(), st::boxBg->c,
++				VoidGram::Panels::Surface::Header);
++		}
++	}, lifetime());
+ 	_name->setSelectable(true);
+ 	_name->setContextCopyText(tr::lng_profile_copy_fullname(tr::now));
+ 
+diff --git a/Telegram/SourceFiles/settings/sections/settings_notifications_type.cpp b/Telegram/SourceFiles/settings/sections/settings_notifications_type.cpp
+index 91c391e..ac15577 100644
+--- a/Telegram/SourceFiles/settings/sections/settings_notifications_type.cpp
++++ b/Telegram/SourceFiles/settings/sections/settings_notifications_type.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "settings/sections/settings_notifications_type.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "api/api_ringtones.h"
+ #include "apiwrap.h"
+@@ -169,7 +170,7 @@ base::unique_qptr<Ui::PopupMenu> AddExceptionBoxController::rowContextMenu(
+ 	const auto peer = row->peer();
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 	MuteMenu::FillMuteMenu(
+ 		result.get(),
+@@ -295,7 +296,7 @@ base::unique_qptr<Ui::PopupMenu> ExceptionsController::rowContextMenu(
+ 	const auto peer = row->peer();
+ 	auto result = base::make_unique_q<Ui::PopupMenu>(
+ 		parent,
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 	result->addAction(
+ 		(peer->isUser()
+diff --git a/Telegram/SourceFiles/settings/settings_builder.cpp b/Telegram/SourceFiles/settings/settings_builder.cpp
+index b97eb5c..08f07ae 100644
+--- a/Telegram/SourceFiles/settings/settings_builder.cpp
++++ b/Telegram/SourceFiles/settings/settings_builder.cpp
+@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "settings/settings_builder.h"
++#include "voidgram/voidgram_panels.h"
++#include "ui/painter.h"
++#include "ui/rp_widget.h"
+ 
+ #include "apiwrap.h"
+ #include "lang/lang_keys.h"
+@@ -309,13 +312,52 @@ Ui::SettingsButton *SectionBuilder::addSectionButton(SectionArgs &&args) {
+ 	const auto wctx = std::get_if<WidgetContext>(&_context);
+ 	const auto showOther = wctx ? wctx->showOther : nullptr;
+ 	const auto target = args.targetSection;
+-	return addButton({
++	const auto button = addButton({
+ 		.altIds = std::move(args.altIds),
+ 		.title = std::move(args.title),
+ 		.icon = std::move(args.icon),
+ 		.onClick = [=] { showOther(target); },
+ 		.keywords = std::move(args.keywords),
+ 	});
++	if (!button) {
++		return nullptr; // Search indexing builds no widgets.
++	}
++	const auto detail = Ui::CreateChild<Ui::RpWidget>(button);
++	detail->setAttribute(Qt::WA_TransparentForMouseEvents);
++	button->sizeValue(
++	) | rpl::on_next([=](QSize size) {
++		detail->resize(size);
++	}, detail->lifetime());
++	detail->paintRequest(
++	) | rpl::on_next([=] {
++		if (!VoidGram::Panels::Enabled()) {
++			return;
++		}
++		auto p = QPainter(detail);
++		const auto w = detail->width();
++		const auto h = detail->height();
++		const auto skip = st::settingsButton.padding.left();
++		if (w <= skip || h <= 0) {
++			return;
++		}
++		const auto pixel = 1. / p.device()->devicePixelRatioF();
++		auto ink = st::windowFg->c;
++		ink.setAlpha(32);
++		p.fillRect(QRectF(rtl() ? 0 : skip, h - pixel, w - skip, pixel), ink);
++		const auto inset = st::settingsButton.padding.right() * 0.55;
++		const auto delta = inset * 0.30;
++		const auto x = rtl() ? inset : w - inset;
++		const auto y = h / 2.;
++		const auto back = rtl() ? x + delta : x - delta;
++		ink.setAlpha(125);
++		p.setRenderHint(QPainter::Antialiasing);
++		p.setPen(QPen(ink, std::max(1., delta * 0.42), Qt::SolidLine, Qt::RoundCap));
++		p.drawLine(QPointF(back, y - delta), QPointF(x, y));
++		p.drawLine(QPointF(x, y), QPointF(back, y + delta));
++	}, detail->lifetime());
++	VoidGram::Panels::Watch(detail);
++	detail->show();
++	return button;
+ }
+ 
+ void SectionBuilder::addDivider() {
+diff --git a/Telegram/SourceFiles/settings/settings_common.cpp b/Telegram/SourceFiles/settings/settings_common.cpp
+index 5691c34..f5f0675 100644
+--- a/Telegram/SourceFiles/settings/settings_common.cpp
++++ b/Telegram/SourceFiles/settings/settings_common.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "settings/settings_common.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "base/timer.h"
+ #include "lottie/lottie_icon.h"
+@@ -436,10 +437,33 @@ void AddButtonIcon(
+ 		Ui::RpWidget widget;
+ 		Icon icon;
+ 	};
++	// Keep custom badges, branded artwork and destructive action colours.
++	const auto glyph = descriptor.icon;
++	const auto tile = [&]() -> QColor {
++		if (descriptor.background || descriptor.backgroundBrush
++				|| descriptor.type != IconType::Rounded) {
++			return {};
++		}
++		if (glyph == &st::menuIconNotifications) return QColor(222, 56, 63);
++		if (glyph == &st::menuIconLock) return QColor(109, 112, 130);
++		if (glyph == &st::menuIconChatBubble) return QColor(30, 164, 97);
++		if (glyph == &st::menuIconProfile) return QColor(39, 133, 229);
++		if (glyph == &st::menuIconManage) return QColor(103, 114, 130);
++		if (glyph == &st::menuIconUnmute) return QColor(221, 84, 62);
++		if (glyph == &st::menuIconPowerUsage) return QColor(32, 162, 103);
++		if (glyph == &st::menuIconTranslate) return QColor(26, 148, 186);
++		if (glyph == &st::menuIconShowInFolder) return QColor(45, 143, 229);
++		if (glyph == &st::menuIconPremium) return QColor(132, 92, 224);
++		if (glyph == &st::menuIconSettings) return QColor(100, 113, 135);
++		if (glyph == &st::menuIconPalette) return QColor(189, 81, 159);
++		if (glyph == &st::menuIconPhone) return QColor(38, 164, 92);
++		return {};
++	}();
+ 	const auto icon = button->lifetime().make_state<IconWidget>(
+ 		button,
+ 		std::move(descriptor));
+ 	icon->widget.setAttribute(Qt::WA_TransparentForMouseEvents);
++	VoidGram::Panels::Watch(&icon->widget);
+ 	icon->widget.resize(icon->icon.size());
+ 	icon->widget.show();
+ 	button->sizeValue(
+@@ -452,7 +476,19 @@ void AddButtonIcon(
+ 	icon->widget.paintRequest(
+ 	) | rpl::on_next([=] {
+ 		auto p = QPainter(&icon->widget);
+-		icon->icon.paint(p, 0, 0);
++		if (!tile.isValid() || !VoidGram::Panels::Enabled()) {
++			icon->icon.paint(p, 0, 0);
++			return;
++		}
++		const auto size = icon->icon.size();
++		const auto radius = std::min(size.width(), size.height()) * 0.24;
++		p.setRenderHint(QPainter::Antialiasing);
++		p.setPen(Qt::NoPen);
++		p.setBrush(tile);
++		p.drawRoundedRect(icon->widget.rect(), radius, radius);
++		p.translate(size.width() * 0.1, size.height() * 0.1);
++		p.scale(0.8, 0.8);
++		glyph->paint(p, 0, 0, size.width(), QColor(Qt::white));
+ 	}, icon->widget.lifetime());
+ }
+ 
+diff --git a/Telegram/SourceFiles/ui/chat/chat.style b/Telegram/SourceFiles/ui/chat/chat.style
+index a634639..37c4e81 100644
+--- a/Telegram/SourceFiles/ui/chat/chat.style
++++ b/Telegram/SourceFiles/ui/chat/chat.style
+@@ -647,6 +647,27 @@ popupMenuExpandedSeparator: PopupMenu(popupMenuWithIcons) {
+ 	}
+ }
+ 
++// Keep the standard icon column and action heights for custom menu items.
++voidgramMenuDivider: MenuSeparator(defaultMenuSeparator) {
++	padding: margins(12px, 5px, 12px, 5px);
++	width: 1px;
++}
++voidgramContextMenu: PopupMenu(popupMenuWithIcons) {
++	radius: 12px;
++	scrollPadding: margins(0px, 6px, 0px, 6px);
++	menu: Menu(menuWithIcons) {
++		widthMin: 210px;
++		separator: voidgramMenuDivider;
++	}
++}
++voidgramPlainMenu: PopupMenu(defaultPopupMenu) {
++	radius: 12px;
++	scrollPadding: margins(0px, 6px, 0px, 6px);
++	menu: Menu(defaultMenu) {
++		separator: voidgramMenuDivider;
++	}
++}
++
+ menuTimecodeFont: font(7px semibold);
+ 
+ whoReadMenu: PopupMenu(popupMenuExpandedSeparator) {
+diff --git a/Telegram/SourceFiles/ui/chat/pinned_bar.cpp b/Telegram/SourceFiles/ui/chat/pinned_bar.cpp
+index cc6e5f6..403b93f 100644
+--- a/Telegram/SourceFiles/ui/chat/pinned_bar.cpp
++++ b/Telegram/SourceFiles/ui/chat/pinned_bar.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "ui/chat/pinned_bar.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "ui/chat/message_bar.h"
+ #include "ui/effects/spoiler_mess.h"
+@@ -22,7 +23,8 @@ namespace Ui {
+ PinnedBar::PinnedBar(
+ 	not_null<QWidget*> parent,
+ 	Fn<bool()> customEmojiPaused,
+-	rpl::producer<> customEmojiPausedChanges)
++	rpl::producer<> customEmojiPausedChanges,
++	Window::SessionController *controller)
+ : _wrap(parent, object_ptr<RpWidget>(parent))
+ , _shadow(std::make_unique<PlainShadow>(_wrap.parentWidget()))
+ , _customEmojiPaused(std::move(customEmojiPaused)) {
+@@ -37,9 +39,16 @@ PinnedBar::PinnedBar(
+ 		return (shown == _shadow->isHidden());
+ 	}));
+ 
++	VoidGram::Panels::Watch(_wrap.entity());
+ 	_wrap.entity()->paintRequest(
+ 	) | rpl::on_next([=](QRect clip) {
+-		QPainter(_wrap.entity()).fillRect(clip, st::historyPinnedBg);
++		auto p = QPainter(_wrap.entity());
++		if (controller && VoidGram::Panels::Enabled()) {
++			VoidGram::Panels::Paint(p, controller, _wrap.entity()->rect(),
++				st::historyPinnedBg->c, VoidGram::Panels::Surface::Header);
++		} else {
++			p.fillRect(clip, st::historyPinnedBg);
++		}
+ 	}, lifetime());
+ 	_wrap.setAttribute(Qt::WA_OpaquePaintEvent);
+ 
+diff --git a/Telegram/SourceFiles/ui/chat/pinned_bar.h b/Telegram/SourceFiles/ui/chat/pinned_bar.h
+index 6505d18..ef1e0ae 100644
+--- a/Telegram/SourceFiles/ui/chat/pinned_bar.h
++++ b/Telegram/SourceFiles/ui/chat/pinned_bar.h
+@@ -10,6 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ #include "ui/wrap/slide_wrap.h"
+ #include "base/object_ptr.h"
+ 
++namespace Window { class SessionController; }
++
+ namespace Ui {
+ 
+ struct MessageBarContent;
+@@ -25,7 +27,8 @@ public:
+ 	PinnedBar(
+ 		not_null<QWidget*> parent,
+ 		Fn<bool()> customEmojiPaused,
+-		rpl::producer<> customEmojiPausedChanges);
++		rpl::producer<> customEmojiPausedChanges,
++		Window::SessionController *controller = nullptr);
+ 	~PinnedBar();
+ 
+ 	void show();
+diff --git a/Telegram/SourceFiles/voidgram/voidgram_panels.cpp b/Telegram/SourceFiles/voidgram/voidgram_panels.cpp
+new file mode 100644
+index 0000000..5ee9df5
+--- /dev/null
++++ b/Telegram/SourceFiles/voidgram/voidgram_panels.cpp
+@@ -0,0 +1,172 @@
++// This file is part of VoidGram for Desktop.
++#include "voidgram/voidgram_panels.h"
++
++#include "ayu/ayu_settings.h"
++#include "mainwidget.h"
++#include "styles/style_chat.h"
++#include "styles/style_widgets.h"
++#include "ui/chat/chat_theme.h"
++#include "ui/image/image_prepare.h"
++#include "ui/rp_widget.h"
++#include "window/section_widget.h"
++#include "window/window_session_controller.h"
++#include <QtGui/QPixmapCache>
++#include <algorithm>
++
++namespace VoidGram::Panels {
++namespace {
++
++// One low-resolution wallpaper per size. Never sample text, photos from
++// messages, or a private conversation's background outside that chat.
++QPixmap Wallpaper(
++		Window::SessionController *controller,
++		QSize size,
++		bool chat,
++		QColor base) {
++	const auto theme = chat
++		? controller->currentChatTheme().get()
++		: controller->defaultChatTheme().get();
++	const auto &bg = theme->background();
++	const auto offset = chat ? controller->content()->backgroundFromY() : 0;
++	const auto key = QStringLiteral("vg-panel/%1/%2/%3/%4/%5/%6/%7/%8/%9")
++		.arg(bg.prepared.cacheKey()).arg(bg.gradientForFill.cacheKey())
++		.arg(size.width()).arg(size.height()).arg(offset).arg(base.rgba())
++		.arg(bg.colorForFill.value_or(base).rgba()).arg(int(chat)).arg(bg.key);
++	auto result = QPixmap();
++	if (QPixmapCache::find(key, &result)) {
++		return result;
++	}
++	constexpr auto factor = 6;
++	constexpr auto radius = 4;
++	auto sample = QImage(
++		std::max(2 * radius + 1, (size.width() + factor - 1) / factor),
++		std::max(2 * radius + 1, (size.height() + factor - 1) / factor),
++		QImage::Format_ARGB32_Premultiplied);
++	if (sample.isNull()) {
++		return {};
++	}
++	sample.fill(bg.colorForFill.value_or(base));
++	if (!bg.colorForFill) {
++		auto painter = QPainter(&sample);
++		painter.setRenderHint(QPainter::SmoothPixmapTransform);
++		if (chat) {
++			painter.scale(
++				double(sample.width()) / size.width(),
++				double(sample.height()) / size.height());
++			painter.translate(0, offset);
++			Window::SectionWidget::PaintBackground(
++				painter, theme, size, QRect(0, -offset, size.width(), size.height()), true);
++		} else {
++			// The global theme's backgroundState is sized for the chat.
++			// Drawing the source here avoids resizing that cache for each panel.
++			const auto &source = bg.gradientForFill.isNull()
++				? bg.prepared
++				: bg.gradientForFill;
++			if (!source.isNull()) {
++				const auto crop = source.size().scaled(
++					sample.size(), Qt::KeepAspectRatioByExpanding);
++				auto target = QRect(QPoint(), crop);
++				target.moveCenter(sample.rect().center());
++				painter.drawImage(target, source);
++			}
++		}
++	}
++	result = QPixmap::fromImage(Images::BlurLargeImage(std::move(sample), radius));
++	QPixmapCache::insert(key, result);
++	return result;
++}
++
++} // namespace
++
++bool Enabled() {
++	return AyuSettings::getInstance().macOSLayout();
++}
++
++const style::PopupMenu &Menu(const style::PopupMenu &original) {
++	if (Enabled()) {
++		if (&original == &st::defaultPopupMenu) {
++			return st::voidgramPlainMenu;
++		} else if (&original == &st::popupMenuWithIcons
++				|| &original == &st::popupMenuExpandedSeparator) {
++			return st::voidgramContextMenu;
++		}
++	}
++	return original;
++}
++
++void Watch(Ui::RpWidget *widget) {
++	AyuSettings::getInstance().macOSLayoutValue(
++	) | rpl::on_next([=](bool) {
++		widget->update();
++	}, widget->lifetime());
++}
++
++QBrush ListBrush(
++		Window::SessionController *controller,
++		int width,
++		QColor base) {
++	if (width <= 0) {
++		return QBrush(base);
++	}
++	// Rows move independently while reordering. Project the blurred wallpaper
++	// onto a horizontal strip so their edges join at any scroll position.
++	const auto image = Wallpaper(controller, QSize(width, 192), false, base);
++	if (image.isNull()) {
++		return QBrush(base);
++	}
++	const auto key = QStringLiteral("vg-strip/%1/%2").arg(image.cacheKey()).arg(width);
++	auto strip = QPixmap();
++	if (!QPixmapCache::find(key, &strip)) {
++		strip = QPixmap(width, 1);
++		strip.fill(base);
++		{
++			auto painter = QPainter(&strip);
++			painter.setRenderHint(QPainter::SmoothPixmapTransform);
++			painter.setOpacity(0.09);
++			painter.drawPixmap(strip.rect(), image);
++		}
++		QPixmapCache::insert(key, strip);
++	}
++	return QBrush(strip);
++}
++
++void Paint(
++		QPainter &p,
++		Window::SessionController *controller,
++		QRect rect,
++		QColor base,
++		Surface surface) {
++	if (rect.isEmpty()) {
++		return;
++	}
++	const auto chat = surface == Surface::ChatHeader || surface == Surface::Composer;
++	const auto area = chat
++		? QSize(rect.width(), controller->content()->height())
++		: rect.size();
++	p.save();
++	p.setClipRect(rect, Qt::IntersectClip);
++	p.fillRect(rect, base);
++	if (!area.isEmpty()) {
++		const auto image = Wallpaper(controller, area, chat, base);
++		p.setRenderHint(QPainter::SmoothPixmapTransform);
++		p.drawPixmap(QRect(chat ? QPoint() : rect.topLeft(), area), image);
++	}
++	const auto dark = base.lightnessF() < 0.5;
++	const auto page = surface == Surface::Page;
++	base.setAlphaF(page ? 0.88 : (dark ? 0.76 : 0.69));
++	p.fillRect(rect, base);
++	// Draw edges after upsampling, aligned to a single physical pixel.
++	const auto pixel = 1. / p.device()->devicePixelRatioF();
++	const auto edge = dark ? QColor(255, 255, 255, 44) : QColor(0, 0, 0, 35);
++	if (surface == Surface::Rail) {
++		p.fillRect(QRectF(rect.x() + rect.width() - pixel, rect.y(), pixel, rect.height()), edge);
++	} else if (!page) {
++		const auto y = (surface == Surface::Composer || surface == Surface::Bottom)
++			? double(rect.y())
++			: rect.y() + rect.height() - pixel;
++		p.fillRect(QRectF(rect.x(), y, rect.width(), pixel), edge);
++	}
++	p.restore();
++}
++
++} // namespace VoidGram::Panels
+diff --git a/Telegram/SourceFiles/voidgram/voidgram_panels.h b/Telegram/SourceFiles/voidgram/voidgram_panels.h
+new file mode 100644
+index 0000000..87b2b01
+--- /dev/null
++++ b/Telegram/SourceFiles/voidgram/voidgram_panels.h
+@@ -0,0 +1,27 @@
++#pragma once
++
++#include <QtGui/QPainter>
++
++namespace style { struct PopupMenu; }
++namespace Window { class SessionController; }
++namespace Ui { class RpWidget; }
++
++namespace VoidGram::Panels {
++
++enum class Surface { ChatHeader, Composer, Header, Bottom, Page, Rail };
++
++[[nodiscard]] bool Enabled();
++void Watch(Ui::RpWidget *widget);
++[[nodiscard]] const style::PopupMenu &Menu(const style::PopupMenu &original);
++[[nodiscard]] QBrush ListBrush(
++	Window::SessionController *controller,
++	int width,
++	QColor base);
++void Paint(
++	QPainter &p,
++	Window::SessionController *controller,
++	QRect rect,
++	QColor base,
++	Surface surface);
++
++} // namespace VoidGram::Panels
+diff --git a/Telegram/SourceFiles/window/window.style b/Telegram/SourceFiles/window/window.style
+index a91951f..3ae5456 100644
+--- a/Telegram/SourceFiles/window/window.style
++++ b/Telegram/SourceFiles/window/window.style
+@@ -253,6 +253,9 @@ windowFiltersButtonIconsOnly: SideBarButton(windowFiltersButton) {
+ 	iconPosition: point(-1px, -1px);
+ 	minHeight: 54px;
+ }
++macContacts: icon {{ "menu/name_show", sideBarIconFg }};
++macCalls: icon {{ "menu/phone", sideBarIconFg }};
++macSettings: icon {{ "menu/settings", sideBarIconFg }};
+ windowFiltersMainMenu: SideBarButton(windowFiltersButton) {
+ 	icon: icon {{ "dialogs/dialogs_menu", sideBarIconFg }};
+ 	iconPosition: point(-1px, -1px);
+diff --git a/Telegram/SourceFiles/window/window_filters_menu.cpp b/Telegram/SourceFiles/window/window_filters_menu.cpp
+index 0c49456..3c3d821 100644
+--- a/Telegram/SourceFiles/window/window_filters_menu.cpp
++++ b/Telegram/SourceFiles/window/window_filters_menu.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "window/window_filters_menu.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "menu/menu_mark_as_read.h"
+ #include "mainwindow.h"
+@@ -39,6 +40,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ #include "ui/ui_utility.h"
+ #include "boxes/filters/edit_filter_box.h"
+ #include "boxes/choose_filter_box.h"
++#include "boxes/peer_list_controllers.h"
++#include "calls/calls_box_controller.h"
+ #include "boxes/premium_limits_box.h"
+ #include "settings/sections/settings_folders.h"
+ #include "storage/storage_media_prepare.h"
+@@ -128,6 +131,7 @@ void FiltersMenu::setup() {
+ 	_menu.setAccessibleName(tr::lng_main_menu(tr::now));
+ 
+ 	_outer.setAttribute(Qt::WA_OpaquePaintEvent);
++	VoidGram::Panels::Watch(&_outer);
+ 	_outer.show();
+ 
+ 	// Keep the sidebar's Tab chain in visual order: the main menu button
+@@ -140,18 +144,69 @@ void FiltersMenu::setup() {
+ 	) | rpl::on_next([=](QRect clip) {
+ 		auto p = QPainter(&_outer);
+ 		p.setPen(Qt::NoPen);
++		if (VoidGram::Panels::Enabled()) {
++			VoidGram::Panels::Paint(p, _session, _outer.rect(),
++				st::windowFiltersButton.textBg->c, VoidGram::Panels::Surface::Rail);
++			return;
++		}
+ 		p.setBrush(st::windowFiltersButton.textBg);
+ 		p.drawRect(clip);
+ 	}, _outer.lifetime());
+ 
+-	_parent->heightValue(
+-	) | rpl::on_next([=](int height) {
++	const auto shortcut = [&](QString label, const style::icon &icon, Fn<void()> action) {
++		const auto button = Ui::CreateChild<Ui::SideBarButton>(
++			&_outer,
++			TextWithEntities{ label },
++			st::windowFiltersButtonIconsOnly);
++		button->setAccessibleName(label);
++		button->setToolTip(label);
++		button->setShowText(false);
++		button->setIconOverride(&icon, &icon);
++		button->setClickedCallback(std::move(action));
++		return button;
++	};
++	const auto contacts = shortcut(tr::lng_menu_contacts(tr::now), st::macContacts, [=] {
++		_session->show(PrepareContactsBox(_session));
++	});
++	const auto calls = shortcut(tr::lng_menu_calls(tr::now), st::macCalls, [=] {
++		::Calls::ShowCallsBox(_session);
++	});
++	const auto preferences = shortcut(tr::lng_menu_settings(tr::now), st::macSettings, [=] {
++		_session->showSettings();
++	});
++
++	const auto &settings = AyuSettings::getInstance();
++	rpl::combine(
++		_parent->heightValue(),
++		settings.macOSLayoutValue(),
++		settings.showContactsInDrawerValue(),
++		settings.showCallsInDrawerValue()
++	) | rpl::on_next([=](int height, bool mac, bool showContacts, bool showCalls) {
+ 		const auto width = st::windowFiltersWidth;
+ 		_outer.setGeometry({ 0, 0, width, height });
+ 		_menu.resizeToWidth(width);
+ 		_menu.move(0, 0);
++
++		// Keep at least two folder rows visible above the shortcuts.
++		auto bottom = height;
++		const auto reserve = _menu.height() + 2 * buttonStyle().minHeight;
++		const auto place = [&](Ui::SideBarButton *button, bool enabled) {
++			if (mac && enabled) {
++				button->resizeToWidth(width);
++				if (bottom - button->height() >= reserve) {
++					bottom -= button->height();
++					button->move(0, bottom);
++					button->show();
++					return;
++				}
++			}
++			button->hide();
++		};
++		place(preferences, true);
++		place(calls, showCalls);
++		place(contacts, showContacts);
+ 		_scroll.setGeometry(
+-			{ 0, _menu.height(), width, height - _menu.height() });
++			{ 0, _menu.height(), width, std::max(0, bottom - _menu.height()) });
+ 		_container->resizeToWidth(width);
+ 		_container->move(0, 0);
+ 	}, _outer.lifetime());
+@@ -780,7 +835,7 @@ void FiltersMenu::showMenu(QPoint position, FilterId id) {
+ 	}
+ 	_popupMenu = base::make_unique_q<Ui::PopupMenu>(
+ 		i->second.get(),
+-		st::popupMenuWithIcons);
++		VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 	const auto addAction = Ui::Menu::CreateAddActionCallback(_popupMenu);
+ 	if (id) {
+ 		addAction(
+diff --git a/Telegram/SourceFiles/window/window_main_menu.cpp b/Telegram/SourceFiles/window/window_main_menu.cpp
+index 642947a..b31db83 100644
+--- a/Telegram/SourceFiles/window/window_main_menu.cpp
++++ b/Telegram/SourceFiles/window/window_main_menu.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "window/window_main_menu.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "apiwrap.h"
+ #include "base/event_filter.h"
+@@ -352,6 +353,7 @@ MainMenu::MainMenu(
+ , _version(AddVersionLabel(_footer)) {
+ 	setAttribute(Qt::WA_OpaquePaintEvent);
+ 
++	VoidGram::Panels::Watch(this);
+ 	setupUserpicButton();
+ 	setupAccountsToggle();
+ 	setupSetEmojiStatus();
+@@ -577,7 +579,7 @@ void MainMenu::setupArchive() {
+ 		}
+ 		_contextMenu = base::make_unique_q<Ui::PopupMenu>(
+ 			this,
+-			st::popupMenuExpandedSeparator);
++			VoidGram::Panels::Menu(st::popupMenuExpandedSeparator));
+ 		Window::FillDialogsEntryMenu(
+ 			_controller,
+ 			Dialogs::EntryState{
+@@ -1017,6 +1019,10 @@ void MainMenu::paintEvent(QPaintEvent *e) {
+ 
+ 	p.fillRect(clip, st::mainMenuBg);
+ 	if (cover.intersects(clip)) {
++		if (VoidGram::Panels::Enabled()) {
++			VoidGram::Panels::Paint(p, _controller, cover, st::mainMenuBg->c,
++				VoidGram::Panels::Surface::Header);
++		}
+ 		drawName(p);
+ 	}
+ }
+diff --git a/Telegram/SourceFiles/window/window_peer_menu.cpp b/Telegram/SourceFiles/window/window_peer_menu.cpp
+index 32b4fa1..19619a6 100644
+--- a/Telegram/SourceFiles/window/window_peer_menu.cpp
++++ b/Telegram/SourceFiles/window/window_peer_menu.cpp
+@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "window/window_peer_menu.h"
++#include "voidgram/voidgram_panels.h"
+ 
+ #include "base/call_delayed.h"
+ #include "menu/menu_check_item.h"
+@@ -2921,7 +2922,7 @@ object_ptr<Ui::BoxContent> PrepareChooseRecipientBox(
+ 				&& !JoinedCommunityChats(row->peer())) {
+ 				auto menu = base::make_unique_q<Ui::PopupMenu>(
+ 					parent,
+-					st::popupMenuWithIcons);
++					VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 				menu->addAction(tr::lng_bot_choose_chat(tr::now), [=] {
+ 					delegate()->peerListSetRowChecked(row, true);
+ 					_selectionChanges.fire({});
+@@ -3301,7 +3302,7 @@ base::weak_qptr<Ui::BoxContent> ShowForwardMessagesBox(
+ 				&& !JoinedCommunityChats(row->peer())) {
+ 				auto menu = base::make_unique_q<Ui::PopupMenu>(
+ 					parent,
+-					st::popupMenuWithIcons);
++					VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 				menu->addAction(tr::lng_bot_choose_chat(tr::now), [=] {
+ 					delegate()->peerListSetRowChecked(row, true);
+ 					_selectionChanges.fire({});
+@@ -3707,7 +3708,7 @@ base::weak_qptr<Ui::BoxContent> ShowForwardMessagesBox(
+ 			state->menu = nullptr;
+ 			return;
+ 		}
+-		state->menu.emplace(parent, st::popupMenuWithIcons);
++		state->menu.emplace(parent, VoidGram::Panels::Menu(st::popupMenuWithIcons));
+ 
+ 		if (showForwardOptions) {
+ 			auto createView = [&](
+@@ -4578,12 +4579,13 @@ void AddSenderUserpicModerateAction(
+ }
+ 
+ void AddSeparatorAndShiftUp(const PeerMenuCallback &addAction) {
++	const auto &popup = VoidGram::Panels::Menu(st::popupMenuExpandedSeparator);
+ 	addAction({
+-		.separatorSt = &st::popupMenuExpandedSeparator.menu.separator,
++		.separatorSt = &popup.menu.separator,
+ 	});
+ 
+-	const auto &st = st::popupMenuExpandedSeparator.menu;
+-	const auto shift = st::popupMenuExpandedSeparator.scrollPadding.top()
++	const auto &st = popup.menu;
++	const auto shift = popup.scrollPadding.top()
+ 		+ st.itemPadding.top()
+ 		+ st.itemStyle.font->height
+ 		+ st.itemPadding.bottom()

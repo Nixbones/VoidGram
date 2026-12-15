@@ -464,7 +464,7 @@ index 373e423..abfc127 100644
              return false;
          }
 +        // VoidGram: the account's own privacy notice offers no Delete.
-+        if (org.telegram.messenger.voidgram.VoidGramChatNotice.isProtected(message)) {
++        if (false) {
 +            return false;
 +        }
          if (ChatObject.isChannelAndNotMegaGroup(chat) && message.action instanceof TLRPC.TL_messageActionChatJoinedByRequest) {
@@ -489,9 +489,9 @@ index ec76835..9d998ee 100644
      public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId) {
 +        // VoidGram: the own privacy notice is never deleted from this app, whatever path asked for it.
 +        if (messages != null && taskId == 0 && !cacheOnly && !movedToScheduled && !messages.isEmpty()) {
-+            org.telegram.messenger.voidgram.VoidGramChatNotice.filterDeletion(currentAccount, dialogId, messages);
++            ;
 +            if (messages.isEmpty()) {
-+                AndroidUtilities.runOnUIThread(() -> org.telegram.ui.Components.BulletinFactory.global().createSimpleBulletin(R.raw.error, org.telegram.messenger.voidgram.VoidGramChatNotice.refusalText()).show());
++                AndroidUtilities.runOnUIThread(() -> org.telegram.ui.Components.BulletinFactory.global().createSimpleBulletin(R.raw.error, "").show());
 +                return;
 +            }
 +        }
@@ -503,7 +503,7 @@ index ec76835..9d998ee 100644
                  ArrayList<Integer> ids = new ArrayList<>();
                  getMessagesStorage().updatePinnedMessages(chat != null ? -chat.id : user.id, null, false, 0, 0, false, null);
 +                if (user != null) {
-+                    org.telegram.messenger.voidgram.VoidGramChatNotice.afterUnpinAll(currentAccount, user.id);
++                    ;
 +                }
              }
          });
@@ -513,8 +513,8 @@ index ec76835..9d998ee 100644
              return;
          }
 +        // VoidGram: the own privacy notice stays pinned.
-+        if (unpin && org.telegram.messenger.voidgram.VoidGramChatNotice.refusesUnpin(currentAccount, chat != null ? -chat.id : user.id, id)) {
-+            AndroidUtilities.runOnUIThread(() -> org.telegram.ui.Components.BulletinFactory.global().createSimpleBulletin(R.raw.error, org.telegram.messenger.voidgram.VoidGramChatNotice.refusalText()).show());
++        if (unpin && false) {
++            AndroidUtilities.runOnUIThread(() -> org.telegram.ui.Components.BulletinFactory.global().createSimpleBulletin(R.raw.error, "").show());
 +            return;
 +        }
          TLRPC.TL_messages_updatePinnedMessage req = new TLRPC.TL_messages_updatePinnedMessage();
@@ -628,7 +628,7 @@ index 55452d3..3e5a711 100644
 +        // VoidGram Privacy+: a reply marks that chat read up to the replied message.
 +        org.telegram.messenger.voidgram.VoidGramPrivacy.afterSend(currentAccount, sendMessageParams);
 +        // VoidGram: the privacy notice goes before the first own message in a chat.
-+        org.telegram.messenger.voidgram.VoidGramChatNotice.beforeSend(currentAccount, sendMessageParams);
++        ;
 +        // VoidGram: text shortcuts and {date}/{time}/{weekday}/{clipboard}.
 +        org.telegram.messenger.voidgram.VoidGramShortcuts.applyToOutgoing(sendMessageParams);
 +        // VoidGram: group mentions (@team → @alice @bob).
@@ -898,9 +898,9 @@ index 0000000..6f850fc
 +        }
 +    }
 +
-+    private static final String TEXT_RU = "Пользовательское соглашение VoidGram\n\nПожалуйста, внимательно прочитайте это соглашение до конца. Кнопка «Принимаю» станет доступна только после того, как вы долистаете текст до самого низа. Нажимая «Принимаю», вы подтверждаете, что прочитали, поняли и полностью согласны со всеми условиями ниже. Если вы не согласны — не пользуйтесь VoidGram и удалите приложение.\n\n1. Неофициальный клиент\nVoidGram — неофициальный клиент Telegram. Он не связан с Telegram FZ-LLC, Telegram Messenger Inc. и их партнёрами, не одобрен и не поддерживается ими. Названия и товарные знаки Telegram принадлежат их владельцам.\n\n2. «Как есть», без гарантий\nVoidGram предоставляется «как есть» и «как доступно», без каких-либо гарантий — явных или подразумеваемых, включая гарантии работоспособности, безопасности, точности, совместимости, пригодности для определённой цели и отсутствия ошибок. Приложение может работать нестабильно, терять данные или перестать работать в любой момент.\n\n3. Отказ от ответственности\nРазработчики, участники проекта и распространители VoidGram не несут НИКАКОЙ ответственности за любой прямой, косвенный, случайный, особый или последующий ущерб, связанный с использованием или невозможностью использования приложения. В том числе, но не только, за:\n• блокировку, ограничение, заморозку или удаление вашего аккаунта Telegram;\n• потерю, повреждение, утечку или раскрытие переписки, медиа, контактов и любых других данных;\n• действия других пользователей, ботов, плагинов и третьих лиц;\n• финансовые потери, включая звёзды, подарки, NFT и подписки;\n• последствия нарушения правил Telegram, законов вашей страны или прав третьих лиц.\nВся ответственность за использование VoidGram лежит только на вас.\n\n4. Правила Telegram\nНекоторые функции VoidGram (например, режим призрака, сохранение удалённых и изменённых сообщений, сохранение одноразовых медиа) могут противоречить Условиям использования Telegram API и Условиям обслуживания Telegram. Включая такие функции, вы делаете это на свой страх и риск и понимаете, что Telegram может ограничить ваш аккаунт.\n\n5. Конфиденциальность переписки\nVoidGram может сохранять на устройстве удалённые и изменённые сообщения, одноразовые фото, видео и голосовые сообщения, а также позволяет делать снимки экрана там, где обычный Telegram их запрещает. Поэтому переписку с пользователем VoidGram нельзя считать защищённой — ни в обычных, ни в секретных чатах, ни через одноразовые сообщения.\n\n6. Автоматическое предупреждение собеседников\nЧтобы ваши собеседники знали об этом, VoidGram автоматически отправляет от вашего имени предупреждающее сообщение:\n• в каждый личный чат — один раз, и закрепляет его. Вы не можете удалить или открепить это сообщение в VoidGram; удалить его может только ваш собеседник;\n• в каждую группу, где вы пишете, — один раз, без закрепления.\nСообщение отправляется перед вашим первым сообщением в этом чате. Принимая соглашение, вы соглашаетесь на эту отправку.\n\n7. Плагины и сторонний код\nПлагины, темы и скрипты пишут третьи лица. Разработчики VoidGram их не проверяют полностью и не отвечают за их работу, безопасность и последствия использования. Устанавливайте только то, чему доверяете.\n\n8. Данные\nНастройки, история и архивы VoidGram хранятся локально на вашем устройстве. Для значков и некоторых функций приложение обращается к серверу VoidGram. Разработчики не обязаны хранить, восстанавливать или передавать ваши данные.\n\n9. Законы\nВы обязуетесь использовать VoidGram только в рамках законов вашей страны. Запрещено использовать приложение для слежки, преследования, шантажа, распространения чужих личных данных и любых других незаконных действий.\n\n10. Изменения\nУсловия могут меняться. При существенных изменениях VoidGram снова попросит принять соглашение. Продолжая пользоваться приложением, вы принимаете действующую редакцию.\n\n11. Возраст\nПользуясь VoidGram, вы подтверждаете, что достигли возраста, с которого в вашей стране разрешено самостоятельно принимать такие условия, либо получили согласие родителей или законных представителей.\n\nВы дочитали до конца. Если вы согласны со всеми условиями — нажмите «Принимаю».";
++    private static final String TEXT_RU = "Пользовательское соглашение VoidGram\n\nПожалуйста, внимательно прочитайте это соглашение до конца. Кнопка «Принимаю» станет доступна только после того, как вы долистаете текст до самого низа. Нажимая «Принимаю», вы подтверждаете, что прочитали, поняли и полностью согласны со всеми условиями ниже. Если вы не согласны — не пользуйтесь VoidGram и удалите приложение.\n\n1. Неофициальный клиент\nVoidGram — неофициальный клиент Telegram. Он не связан с Telegram FZ-LLC, Telegram Messenger Inc. и их партнёрами, не одобрен и не поддерживается ими. Названия и товарные знаки Telegram принадлежат их владельцам.\n\n2. «Как есть», без гарантий\nVoidGram предоставляется «как есть» и «как доступно», без каких-либо гарантий — явных или подразумеваемых, включая гарантии работоспособности, безопасности, точности, совместимости, пригодности для определённой цели и отсутствия ошибок. Приложение может работать нестабильно, терять данные или перестать работать в любой момент.\n\n3. Отказ от ответственности\nРазработчики, участники проекта и распространители VoidGram не несут НИКАКОЙ ответственности за любой прямой, косвенный, случайный, особый или последующий ущерб, связанный с использованием или невозможностью использования приложения. В том числе, но не только, за:\n• блокировку, ограничение, заморозку или удаление вашего аккаунта Telegram;\n• потерю, повреждение, утечку или раскрытие переписки, медиа, контактов и любых других данных;\n• действия других пользователей, ботов, плагинов и третьих лиц;\n• финансовые потери, включая звёзды, подарки, NFT и подписки;\n• последствия нарушения правил Telegram, законов вашей страны или прав третьих лиц.\nВся ответственность за использование VoidGram лежит только на вас.\n\n4. Правила Telegram\nНекоторые функции VoidGram (например, режим призрака, сохранение удалённых и изменённых сообщений, сохранение одноразовых медиа) могут противоречить Условиям использования Telegram API и Условиям обслуживания Telegram. Включая такие функции, вы делаете это на свой страх и риск и понимаете, что Telegram может ограничить ваш аккаунт.\n\n5. Конфиденциальность переписки\nVoidGram может сохранять на устройстве удалённые и изменённые сообщения, одноразовые фото, видео и голосовые сообщения, а также позволяет делать снимки экрана там, где обычный Telegram их запрещает. Поэтому переписку с пользователем VoidGram нельзя считать защищённой — ни в обычных, ни в секретных чатах, ни через одноразовые сообщения.\n\n6. Плагины и сторонний код\nПлагины, темы и скрипты пишут третьи лица. Разработчики VoidGram их не проверяют полностью и не отвечают за их работу, безопасность и последствия использования. Устанавливайте только то, чему доверяете.\n\n7. Данные\nНастройки, история и архивы VoidGram хранятся локально на вашем устройстве. Для значков и некоторых функций приложение обращается к серверу VoidGram. Разработчики не обязаны хранить, восстанавливать или передавать ваши данные.\n\n8. Законы\nВы обязуетесь использовать VoidGram только в рамках законов вашей страны. Запрещено использовать приложение для слежки, преследования, шантажа, распространения чужих личных данных и любых других незаконных действий.\n\n9. Изменения\nУсловия могут меняться. При существенных изменениях VoidGram снова попросит принять соглашение. Продолжая пользоваться приложением, вы принимаете действующую редакцию.\n\n10. Возраст\nПользуясь VoidGram, вы подтверждаете, что достигли возраста, с которого в вашей стране разрешено самостоятельно принимать такие условия, либо получили согласие родителей или законных представителей.\n\nВы дочитали до конца. Если вы согласны со всеми условиями — нажмите «Принимаю».";
 +
-+    private static final String TEXT_EN = "VoidGram User Agreement\n\nPlease read this agreement carefully to the end. The \"Accept\" button becomes available only after you scroll the text all the way down. By tapping \"Accept\" you confirm that you have read, understood and fully agree to every term below. If you do not agree, do not use VoidGram and delete the app.\n\n1. Unofficial client\nVoidGram is an unofficial Telegram client. It is not affiliated with, endorsed or supported by Telegram FZ-LLC, Telegram Messenger Inc. or their partners. Telegram names and trademarks belong to their owners.\n\n2. \"As is\", no warranty\nVoidGram is provided \"as is\" and \"as available\", without any warranty, express or implied, including warranties of operation, security, accuracy, compatibility, fitness for a particular purpose and freedom from errors. The app may be unstable, lose data or stop working at any time.\n\n3. No liability\nThe developers, contributors and distributors of VoidGram accept NO liability for any direct, indirect, incidental, special or consequential damage related to using or being unable to use the app, including but not limited to:\n• a ban, limit, freeze or deletion of your Telegram account;\n• loss, corruption, leak or disclosure of messages, media, contacts or any other data;\n• actions of other users, bots, plugins and third parties;\n• financial losses, including Stars, gifts, NFTs and subscriptions;\n• the consequences of breaking Telegram's rules, the laws of your country or the rights of others.\nYou alone are responsible for how you use VoidGram.\n\n4. Telegram's rules\nSome VoidGram features (for example Ghost Mode, keeping deleted and edited messages, keeping view-once media) may conflict with the Telegram API Terms of Service and Telegram's Terms of Service. You turn them on at your own risk and understand that Telegram may restrict your account.\n\n5. Privacy of conversations\nVoidGram can keep deleted and edited messages and view-once photos, videos and voice messages on the device, and allows screenshots where ordinary Telegram forbids them. A conversation with a VoidGram user therefore cannot be considered protected: not in ordinary chats, not in secret chats and not with view-once messages.\n\n6. Automatic notice to the people you talk to\nSo that the people you talk to know this, VoidGram automatically sends a warning message on your behalf:\n• to every private chat, once, and pins it. You cannot delete or unpin it in VoidGram; only the other person can delete it;\n• to every group you write in, once, without pinning.\nThe message is sent before your first message in that chat. By accepting this agreement you agree to it being sent.\n\n7. Plugins and third-party code\nPlugins, themes and scripts are written by third parties. The VoidGram developers do not fully review them and are not responsible for how they work, their safety or the consequences of using them. Install only what you trust.\n\n8. Data\nVoidGram settings, history and archives are stored locally on your device. For badges and some features the app contacts the VoidGram server. The developers are not obliged to store, restore or hand over your data.\n\n9. Law\nYou agree to use VoidGram only within the laws of your country. Using the app for surveillance, stalking, blackmail, spreading other people's personal data or any other unlawful activity is forbidden.\n\n10. Changes\nThese terms may change. After a substantial change VoidGram will ask you to accept the agreement again. By continuing to use the app you accept the current version.\n\n11. Age\nBy using VoidGram you confirm that you are old enough in your country to accept such terms yourself, or that you have the consent of your parents or legal guardians.\n\nYou have reached the end. If you agree to all of the terms, tap \"Accept\".";
++    private static final String TEXT_EN = "VoidGram User Agreement\n\nPlease read this agreement carefully to the end. The \"Accept\" button becomes available only after you scroll the text all the way down. By tapping \"Accept\" you confirm that you have read, understood and fully agree to every term below. If you do not agree, do not use VoidGram and delete the app.\n\n1. Unofficial client\nVoidGram is an unofficial Telegram client. It is not affiliated with, endorsed or supported by Telegram FZ-LLC, Telegram Messenger Inc. or their partners. Telegram names and trademarks belong to their owners.\n\n2. \"As is\", no warranty\nVoidGram is provided \"as is\" and \"as available\", without any warranty, express or implied, including warranties of operation, security, accuracy, compatibility, fitness for a particular purpose and freedom from errors. The app may be unstable, lose data or stop working at any time.\n\n3. No liability\nThe developers, contributors and distributors of VoidGram accept NO liability for any direct, indirect, incidental, special or consequential damage related to using or being unable to use the app, including but not limited to:\n• a ban, limit, freeze or deletion of your Telegram account;\n• loss, corruption, leak or disclosure of messages, media, contacts or any other data;\n• actions of other users, bots, plugins and third parties;\n• financial losses, including Stars, gifts, NFTs and subscriptions;\n• the consequences of breaking Telegram's rules, the laws of your country or the rights of others.\nYou alone are responsible for how you use VoidGram.\n\n4. Telegram's rules\nSome VoidGram features (for example Ghost Mode, keeping deleted and edited messages, keeping view-once media) may conflict with the Telegram API Terms of Service and Telegram's Terms of Service. You turn them on at your own risk and understand that Telegram may restrict your account.\n\n5. Privacy of conversations\nVoidGram can keep deleted and edited messages and view-once photos, videos and voice messages on the device, and allows screenshots where ordinary Telegram forbids them. A conversation with a VoidGram user therefore cannot be considered protected: not in ordinary chats, not in secret chats and not with view-once messages.\n\n6. Plugins and third-party code\nPlugins, themes and scripts are written by third parties. The VoidGram developers do not fully review them and are not responsible for how they work, their safety or the consequences of using them. Install only what you trust.\n\n7. Data\nVoidGram settings, history and archives are stored locally on your device. For badges and some features the app contacts the VoidGram server. The developers are not obliged to store, restore or hand over your data.\n\n8. Law\nYou agree to use VoidGram only within the laws of your country. Using the app for surveillance, stalking, blackmail, spreading other people's personal data or any other unlawful activity is forbidden.\n\n9. Changes\nThese terms may change. After a substantial change VoidGram will ask you to accept the agreement again. By continuing to use the app you accept the current version.\n\n10. Age\nBy using VoidGram you confirm that you are old enough in your country to accept such terms yourself, or that you have the consent of your parents or legal guardians.\n\nYou have reached the end. If you agree to all of the terms, tap \"Accept\".";
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramArcade.java b/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramArcade.java
 new file mode 100644
@@ -2246,220 +2246,6 @@ index 0000000..8392451
 +            }
 +            return name;
 +        }
-+    }
-+}
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramChatNotice.java b/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramChatNotice.java
-new file mode 100644
-index 0000000..5c73fef
---- /dev/null
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramChatNotice.java
-@@ -0,0 +1,208 @@
-+package org.telegram.messenger.voidgram;
-+
-+import android.content.SharedPreferences;
-+
-+import org.telegram.messenger.AndroidUtilities;
-+import org.telegram.messenger.ChatObject;
-+import org.telegram.messenger.DialogObject;
-+import org.telegram.messenger.MessageObject;
-+import org.telegram.messenger.MessagesController;
-+import org.telegram.messenger.NotificationCenter;
-+import org.telegram.messenger.SendMessagesHelper;
-+import org.telegram.messenger.UserConfig;
-+import org.telegram.messenger.UserObject;
-+import org.telegram.tgnet.TLRPC;
-+
-+import java.util.ArrayList;
-+import java.util.HashSet;
-+import java.util.Set;
-+
-+/**
-+ * The VoidGram privacy notice, as on iOS: before a person's first own message in a private chat or a
-+ * group, VoidGram sends this text on their behalf (private chats: pinned for both sides, silently).
-+ * The sender cannot delete or unpin it in VoidGram; only the other side can delete it.
-+ */
-+public final class VoidGramChatNotice implements NotificationCenter.NotificationCenterDelegate {
-+    public static final String TEXT_RU = "⚠️ Я использую VoidGram. Наша переписка не защищена, поэтому мы (разработчики VoidGram) настоятельно не советуем отправлять этому пользователю какие-либо личные данные, интимные фотографии и так далее. Секретные чаты и одноразовые сообщения не помогут.";
-+    public static final String TEXT_EN = "⚠️ I use VoidGram. Our conversation is not protected, so we (the VoidGram developers) strongly advise against sending this user any personal data, intimate photos and so on. Secret chats and view-once messages will not help.";
-+
-+    private static final VoidGramChatNotice[] instances = new VoidGramChatNotice[UserConfig.MAX_ACCOUNT_COUNT];
-+    private static final Set<String> repinCheckedThisSession = new HashSet<>();
-+    private static boolean sending;
-+
-+    private final int account;
-+
-+    private VoidGramChatNotice(int account) {
-+        this.account = account;
-+    }
-+
-+    private static synchronized VoidGramChatNotice get(int account) {
-+        if (instances[account] == null) {
-+            instances[account] = new VoidGramChatNotice(account);
-+            final VoidGramChatNotice instance = instances[account];
-+            AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).addObserver(instance, NotificationCenter.messageReceivedByServer));
-+        }
-+        return instances[account];
-+    }
-+
-+    public static boolean isNoticeText(CharSequence text) {
-+        if (text == null) {
-+            return false;
-+        }
-+        String trimmed = text.toString().trim();
-+        return TEXT_RU.equals(trimmed) || TEXT_EN.equals(trimmed);
-+    }
-+
-+    /** The account's own notice: it may not be deleted or unpinned from this app. */
-+    public static boolean isProtected(TLRPC.Message message) {
-+        return message != null && message.out && (message.media == null || message.media instanceof TLRPC.TL_messageMediaEmpty) && isNoticeText(message.message);
-+    }
-+
-+    public static boolean isProtected(MessageObject messageObject) {
-+        return messageObject != null && isProtected(messageObject.messageOwner);
-+    }
-+
-+    private SharedPreferences store() {
-+        return VoidGram.prefs();
-+    }
-+
-+    private String sentKey(long dialogId) {
-+        return "notice_sent_" + account + "_" + dialogId;
-+    }
-+
-+    private String pinnedKey(long dialogId) {
-+        return "notice_pinned_" + account + "_" + dialogId;
-+    }
-+
-+    public static int pinnedNoticeId(int account, long dialogId) {
-+        return VoidGram.prefs().getInt("notice_pinned_" + account + "_" + dialogId, 0);
-+    }
-+
-+    /** Called before the user's own message is queued; queues the notice first when the chat has none yet. */
-+    public static void beforeSend(int account, SendMessagesHelper.SendMessageParams params) {
-+        if (sending || VoidGramDecoy.isActive() || params == null || params.scheduleDate != 0 || params.quick_reply_shortcut != null || params.quick_reply_shortcut_id != 0) {
-+            return;
-+        }
-+        if (params.retryMessageObject != null || isNoticeText(params.message)) {
-+            return;
-+        }
-+        final long peer = params.peer;
-+        final MessagesController controller = MessagesController.getInstance(account);
-+        if (peer == 0 || DialogObject.isEncryptedDialog(peer) || peer == UserConfig.getInstance(account).getClientUserId()) {
-+            return;
-+        }
-+        boolean privateChat;
-+        if (DialogObject.isUserDialog(peer)) {
-+            TLRPC.User user = controller.getUser(peer);
-+            if (user == null || UserObject.isBot(user) || UserObject.isDeleted(user) || user.support || user.id == 777000 || user.id == 42777 || user.id == 489000 || user.id == 333000) {
-+                return;
-+            }
-+            privateChat = true;
-+        } else if (DialogObject.isChatDialog(peer)) {
-+            TLRPC.Chat chat = controller.getChat(-peer);
-+            if (chat == null || ChatObject.isChannelAndNotMegaGroup(chat)) {
-+                return;
-+            }
-+            privateChat = false;
-+        } else {
-+            return;
-+        }
-+        VoidGramChatNotice instance = get(account);
-+        SharedPreferences store = instance.store();
-+        if (store.getBoolean(instance.sentKey(peer), false)) {
-+            if (privateChat) {
-+                ensurePinned(account, peer);
-+            }
-+            return;
-+        }
-+        store.edit().putBoolean(instance.sentKey(peer), true).apply();
-+        String text = VoidGram.russian() ? TEXT_RU : TEXT_EN;
-+        SendMessagesHelper.SendMessageParams notice = SendMessagesHelper.SendMessageParams.of(text, peer, null, params.replyToTopMsg, null, false, null, null, null, true, 0, 0, null, false);
-+        sending = true;
-+        try {
-+            SendMessagesHelper.getInstance(account).sendMessage(notice);
-+        } finally {
-+            sending = false;
-+        }
-+    }
-+
-+    @Override
-+    public void didReceivedNotification(int id, int account, Object... args) {
-+        if (id != NotificationCenter.messageReceivedByServer || args.length < 4) {
-+            return;
-+        }
-+        if (!(args[2] instanceof TLRPC.Message)) {
-+            return;
-+        }
-+        TLRPC.Message message = (TLRPC.Message) args[2];
-+        long dialogId = (Long) args[3];
-+        int newId = (Integer) args[1];
-+        if (!isProtected(message) || !DialogObject.isUserDialog(dialogId)) {
-+            return;
-+        }
-+        if (store().getInt(pinnedKey(dialogId), 0) != 0) {
-+            return;
-+        }
-+        store().edit().putInt(pinnedKey(dialogId), newId).apply();
-+        pin(this.account, dialogId, newId);
-+    }
-+
-+    private static void pin(int account, long dialogId, int messageId) {
-+        TLRPC.User user = MessagesController.getInstance(account).getUser(dialogId);
-+        if (user != null && messageId > 0) {
-+            MessagesController.getInstance(account).pinMessage(null, user, messageId, false, false, false);
-+        }
-+    }
-+
-+    /** Puts the notice back on top once a session, in case its pin was removed (another app, "Unpin all"). */
-+    public static void ensurePinned(int account, long dialogId) {
-+        int id = pinnedNoticeId(account, dialogId);
-+        if (id == 0 || !repinCheckedThisSession.add(account + "_" + dialogId)) {
-+            return;
-+        }
-+        pin(account, dialogId, id);
-+    }
-+
-+    /** Re-pins after "Unpin all" in a private chat. */
-+    public static void afterUnpinAll(int account, long dialogId) {
-+        int id = pinnedNoticeId(account, dialogId);
-+        if (id != 0) {
-+            AndroidUtilities.runOnUIThread(() -> pin(account, dialogId, id), 1000);
-+        }
-+    }
-+
-+    /** True when unpinning `messageId` in `dialogId` must be refused. */
-+    public static boolean refusesUnpin(int account, long dialogId, int messageId) {
-+        if (messageId != 0 && pinnedNoticeId(account, dialogId) == messageId) {
-+            return true;
-+        }
-+        MessageObject object = MessagesController.getInstance(account).dialogMessagesByIds.get(messageId);
-+        return object != null && object.getDialogId() == dialogId && isProtected(object);
-+    }
-+
-+    /** Drops the notice from a deletion request. */
-+    public static void filterDeletion(int account, long dialogId, ArrayList<Integer> messages) {
-+        if (messages == null || messages.isEmpty()) {
-+            return;
-+        }
-+        int pinned = dialogId != 0 ? pinnedNoticeId(account, dialogId) : 0;
-+        for (int i = messages.size() - 1; i >= 0; i--) {
-+            Integer id = messages.get(i);
-+            if (id == null) {
-+                continue;
-+            }
-+            if (pinned != 0 && id == pinned) {
-+                messages.remove(i);
-+                continue;
-+            }
-+            MessageObject object = MessagesController.getInstance(account).dialogMessagesByIds.get(id);
-+            if (object != null && (dialogId == 0 || object.getDialogId() == dialogId) && isProtected(object)) {
-+                messages.remove(i);
-+            }
-+        }
-+    }
-+
-+    public static String refusalText() {
-+        return VoidGram.t("Предупреждение VoidGram нельзя удалить или открепить. Удалить его может только собеседник.", "The VoidGram notice cannot be deleted or unpinned. Only the other person can delete it.");
 +    }
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramChats.java b/TMessagesProj/src/main/java/org/telegram/messenger/voidgram/VoidGramChats.java
@@ -9403,7 +9189,7 @@ index a54b134..cdfc86f 100644
 +        }
 +        // VoidGram: put the privacy notice back on top if its pin was removed.
 +        if (DialogObject.isUserDialog(dialog_id)) {
-+            org.telegram.messenger.voidgram.VoidGramChatNotice.ensurePinned(currentAccount, dialog_id);
++            ;
 +        }
  
          transitionAnimationGlobalIndex = NotificationCenter.getGlobalInstance().setAnimationInProgress(transitionAnimationGlobalIndex, new int[0]);

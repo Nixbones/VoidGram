@@ -42,7 +42,7 @@ env:
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 240
     env:
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}

@@ -219164,7 +219164,16 @@ index bc9b6d69..3fb6434d 100644
              }
              self.iconNode.image = generateTintedImage(image: iconImage, color: presentationData.theme.list.itemAccentColor)
              self.iconNode.isHidden = false
-@@ -776,6 +786,7 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+@@ -604,6 +614,8 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+             switch icon {
+             case .qrCode:
+                 self.iconButtonNode.accessibilityLabel = presentationData.strings.InviteLink_QRCode_Share
+             case .premiumGift:
+                 self.iconButtonNode.accessibilityLabel = presentationData.strings.Profile_SendGift
++            case .calendar:
++                self.iconButtonNode.accessibilityLabel = item.label
+             }
+@@ -776,6 +788,7 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
          self.expandBackgroundNode.image = generateExpandBackground(size: expandBackgroundFrame.size, color: presentationData.theme.list.itemBlocksBackgroundColor)
          
          transition.updateFrame(node: self.labelNode, frame: labelFrame)

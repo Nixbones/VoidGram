@@ -80182,8 +80182,6 @@ index 0000000..332e97d
 +  *up1 = *up2;
 +  luaC_objbarrier(L, f1, *up1);
 +}
-+
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lapi.h b/submodules/AyuPluginEngines/Vendor/lua/lapi.h
 new file mode 100644
 index 0000000..a742427
@@ -81373,7 +81371,6 @@ index 0000000..923105e
 +    luaL_error(L, "version mismatch: app. needs %f, Lua core provides %f",
 +                  (LUAI_UACNUMBER)ver, (LUAI_UACNUMBER)v);
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lauxlib.h b/submodules/AyuPluginEngines/Vendor/lua/lauxlib.h
 new file mode 100644
 index 0000000..5b977e2
@@ -81679,8 +81676,6 @@ index 0000000..5b977e2
 +
 +
 +#endif
-+
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lbaselib.c b/submodules/AyuPluginEngines/Vendor/lua/lbaselib.c
 new file mode 100644
 index 0000000..1d60c9d
@@ -82235,7 +82230,6 @@ index 0000000..1d60c9d
 +  lua_setfield(L, -2, "_VERSION");
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lcode.c b/submodules/AyuPluginEngines/Vendor/lua/lcode.c
 new file mode 100644
 index 0000000..8761614
@@ -84438,7 +84432,6 @@ index 0000000..c64adf0
 +  luaL_newlib(L, co_funcs);
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lctype.c b/submodules/AyuPluginEngines/Vendor/lua/lctype.c
 new file mode 100644
 index 0000000..9542280
@@ -84615,7 +84608,6 @@ index 0000000..864e190
 +#endif			/* } */
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ldebug.c b/submodules/AyuPluginEngines/Vendor/lua/ldebug.c
 new file mode 100644
 index 0000000..591b352
@@ -85583,7 +85575,6 @@ index 0000000..591b352
 +  }
 +  return 1;  /* keep 'trap' on */
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ldebug.h b/submodules/AyuPluginEngines/Vendor/lua/ldebug.h
 new file mode 100644
 index 0000000..2bfce3c
@@ -86686,8 +86677,6 @@ index 0000000..ea05295
 +  decnny(L);
 +  return status;
 +}
-+
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ldo.h b/submodules/AyuPluginEngines/Vendor/lua/ldo.h
 new file mode 100644
 index 0000000..56008ab
@@ -86780,7 +86769,6 @@ index 0000000..56008ab
 +LUAI_FUNC int luaD_rawrunprotected (lua_State *L, Pfunc f, void *ud);
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ldump.c b/submodules/AyuPluginEngines/Vendor/lua/ldump.c
 new file mode 100644
 index 0000000..f231691
@@ -87016,7 +87004,6 @@ index 0000000..f231691
 +  dumpFunction(&D, f, NULL);
 +  return D.status;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lfunc.c b/submodules/AyuPluginEngines/Vendor/lua/lfunc.c
 new file mode 100644
 index 0000000..0945f24
@@ -87316,7 +87303,6 @@ index 0000000..0945f24
 +  }
 +  return NULL;  /* not found */
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lfunc.h b/submodules/AyuPluginEngines/Vendor/lua/lfunc.h
 new file mode 100644
 index 0000000..3be265e
@@ -89134,8 +89120,6 @@ index 0000000..5817f9e
 +}
 +
 +/* }====================================================== */
-+
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lgc.h b/submodules/AyuPluginEngines/Vendor/lua/lgc.h
 new file mode 100644
 index 0000000..538f6ed
@@ -90048,7 +90032,6 @@ index 0000000..5fc39a5
 +  ls->lookahead.token = llex(ls, &ls->lookahead.seminfo);
 +  return ls->lookahead.token;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/llex.h b/submodules/AyuPluginEngines/Vendor/lua/llex.h
 new file mode 100644
 index 0000000..389d2f8
@@ -91318,7 +91301,6 @@ index 0000000..4381063
 +  setrandfunc(L);
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lmem.c b/submodules/AyuPluginEngines/Vendor/lua/lmem.c
 new file mode 100644
 index 0000000..9800a86
@@ -91638,7 +91620,6 @@ index 0000000..8c75a44
 +LUAI_FUNC void *luaM_malloc_ (lua_State *L, size_t size, int tag);
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lobject.c b/submodules/AyuPluginEngines/Vendor/lua/lobject.c
 new file mode 100644
 index 0000000..9cfa522
@@ -92246,7 +92227,6 @@ index 0000000..9cfa522
 +    memcpy(out, POS, (LL(POS) + 1) * sizeof(char));
 +  }
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lobject.h b/submodules/AyuPluginEngines/Vendor/lua/lobject.h
 new file mode 100644
 index 0000000..980e42f
@@ -93065,7 +93045,6 @@ index 0000000..980e42f
 +
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lopcodes.c b/submodules/AyuPluginEngines/Vendor/lua/lopcodes.c
 new file mode 100644
 index 0000000..c67aa22
@@ -93175,7 +93154,6 @@ index 0000000..c67aa22
 + ,opmode(0, 0, 1, 0, 1, iABC)		/* OP_VARARGPREP */
 + ,opmode(0, 0, 0, 0, 0, iAx)		/* OP_EXTRAARG */
 +};
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lopcodes.h b/submodules/AyuPluginEngines/Vendor/lua/lopcodes.h
 new file mode 100644
 index 0000000..46911ca
@@ -93695,7 +93673,6 @@ index 0000000..965cec9
 +};
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lparser.c b/submodules/AyuPluginEngines/Vendor/lua/lparser.c
 new file mode 100644
 index 0000000..2b888c7
@@ -95668,7 +95645,6 @@ index 0000000..2b888c7
 +  L->top.p--;  /* remove scanner's table */
 +  return cl;  /* closure is on the stack, too */
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lparser.h b/submodules/AyuPluginEngines/Vendor/lua/lparser.h
 new file mode 100644
 index 0000000..5e4500f
@@ -95896,7 +95872,6 @@ index 0000000..484f2ad
 +#endif			/* } */
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lstate.c b/submodules/AyuPluginEngines/Vendor/lua/lstate.c
 new file mode 100644
 index 0000000..7fefacb
@@ -96347,7 +96322,6 @@ index 0000000..7fefacb
 +  luaE_warning(L, msg, 1);
 +  luaE_warning(L, ")", 0);
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lstate.h b/submodules/AyuPluginEngines/Vendor/lua/lstate.h
 new file mode 100644
 index 0000000..007704c
@@ -96761,7 +96735,6 @@ index 0000000..007704c
 +
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lstring.c b/submodules/AyuPluginEngines/Vendor/lua/lstring.c
 new file mode 100644
 index 0000000..9775735
@@ -97041,7 +97014,6 @@ index 0000000..9775735
 +    setnilvalue(&u->uv[i].uv);
 +  return u;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lstring.h b/submodules/AyuPluginEngines/Vendor/lua/lstring.h
 new file mode 100644
 index 0000000..450c239
@@ -98984,7 +98956,6 @@ index 0000000..0316716
 +  createmetatable(L);
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ltable.c b/submodules/AyuPluginEngines/Vendor/lua/ltable.c
 new file mode 100644
 index 0000000..3353c04
@@ -100490,7 +100461,6 @@ index 0000000..e6bc4d0
 +  luaL_newlib(L, tab_funcs);
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ltm.c b/submodules/AyuPluginEngines/Vendor/lua/ltm.c
 new file mode 100644
 index 0000000..07a0608
@@ -100767,7 +100737,6 @@ index 0000000..07a0608
 +  for (; i < wanted; i++)   /* complete required results with nil */
 +    setnilvalue(s2v(where + i));
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/ltm.h b/submodules/AyuPluginEngines/Vendor/lua/ltm.h
 new file mode 100644
 index 0000000..73b833c
@@ -102213,7 +102182,6 @@ index 0000000..33bb580
 +
 +
 +#endif
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lualib.h b/submodules/AyuPluginEngines/Vendor/lua/lualib.h
 new file mode 100644
 index 0000000..2625529
@@ -102612,7 +102580,6 @@ index 0000000..e8d92a8
 +  luai_verifycode(L, cl->p);
 +  return cl;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lundump.h b/submodules/AyuPluginEngines/Vendor/lua/lundump.h
 new file mode 100644
 index 0000000..a97676c
@@ -102950,7 +102917,6 @@ index 0000000..3a5b9bc
 +  lua_setfield(L, -2, "charpattern");
 +  return 1;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lvm.c b/submodules/AyuPluginEngines/Vendor/lua/lvm.c
 new file mode 100644
 index 0000000..fcd24e1
@@ -105076,7 +105042,6 @@ index 0000000..cd0a02d
 +  }
 +  return 0;
 +}
-+
 diff --git a/submodules/AyuPluginEngines/Vendor/lua/lzio.h b/submodules/AyuPluginEngines/Vendor/lua/lzio.h
 new file mode 100644
 index 0000000..38f397f
@@ -142248,7 +142213,7 @@ index 044aa75..b58355a 100644
 +                }
 +            }
 +        }
-+        
++
          if isFolderOpen {
              items.append(.separator)
              
@@ -321205,7 +321170,6 @@ index 0000000..09ae954
 +}
 +#endif
 +#endif /* !Py_INTERNAL_AST_STATE_H */
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/internal/pycore_atexit.h b/third-party/ayu-python/Python.framework/Headers/internal/pycore_atexit.h
 new file mode 100644
 index 0000000..72c66a0
@@ -332150,7 +332114,6 @@ index 0000000..11fde81
 +}
 +#endif
 +#endif  // !Py_INTERNAL_MODSUPPORT_H
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/internal/pycore_moduleobject.h b/third-party/ayu-python/Python.framework/Headers/internal/pycore_moduleobject.h
 new file mode 100644
 index 0000000..dacc00d
@@ -338229,7 +338192,6 @@ index 0000000..f4680e4
 +}
 +#endif
 +#endif  // !Py_INTERNAL_PYTHONRUN_H
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/internal/pycore_pythread.h b/third-party/ayu-python/Python.framework/Headers/internal/pycore_pythread.h
 new file mode 100644
 index 0000000..bc389a0
@@ -347813,7 +347775,6 @@ index 0000000..e69d097
 +}
 +#endif
 +#endif /* !Py_ITEROBJECT_H */
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/listobject.h b/third-party/ayu-python/Python.framework/Headers/listobject.h
 new file mode 100644
 index 0000000..e1e059b
@@ -350815,7 +350776,6 @@ index 0000000..6024f53
 +#endif
 +
 +#endif /* !defined(Py_CURSES_H) */
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/pyatomic.h b/third-party/ayu-python/Python.framework/Headers/pyatomic.h
 new file mode 100644
 index 0000000..2ce2c81
@@ -353109,7 +353069,6 @@ index 0000000..14d75a8
 +#endif
 +
 +#endif /*Py_PYCONFIG_H*/
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/pyconfig-x86_64.h b/third-party/ayu-python/Python.framework/Headers/pyconfig-x86_64.h
 new file mode 100644
 index 0000000..39898bb
@@ -355166,7 +355125,6 @@ index 0000000..39898bb
 +#endif
 +
 +#endif /*Py_PYCONFIG_H*/
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/pyconfig.h b/third-party/ayu-python/Python.framework/Headers/pyconfig.h
 new file mode 100644
 index 0000000..4acff2c
@@ -355661,7 +355619,6 @@ index 0000000..a676e16
 +        XML_Parser parser, const uint8_t entropy[16]);
 +    /* always add new stuff to the end! */
 +};
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/pyframe.h b/third-party/ayu-python/Python.framework/Headers/pyframe.h
 new file mode 100644
 index 0000000..13d5231
@@ -359022,7 +358979,6 @@ index 0000000..18ac154
 +}
 +#endif
 +#endif /* !Py_WARNINGS_H */
-+
 diff --git a/third-party/ayu-python/Python.framework/Headers/weakrefobject.h b/third-party/ayu-python/Python.framework/Headers/weakrefobject.h
 new file mode 100644
 index 0000000..a6e71eb

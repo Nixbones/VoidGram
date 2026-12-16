@@ -182098,13 +182098,28 @@ index 38b8937e..c71a9709 100644
          let isWide = params.layout.size.width > params.layout.size.height && params.layout.size.width >= 568.0
          let isSystemLayout = sidePlacement == nil && !isCompact && !isWide
  
-+        var tabBarBottomInset: CGFloat = panelsBottomInset
++        var ayuTabBarBottomInset: CGFloat = panelsBottomInset
 +        if sidePlacement == nil {
-+            tabBarBottomInset += CGFloat(params.ayuLift)
++            ayuTabBarBottomInset += CGFloat(params.ayuLift)
 +        }
          var keyboardBottomInset: CGFloat = 0.0
          if let currentController = self.currentController {
              if let tabBarSearchState = currentController.tabBarSearchState, tabBarSearchState.isActive, let inputHeight = params.layout.inputHeight, inputHeight != 0.0 {
+@@ -235,12 +309,12 @@ final class TabBarControllerNode: ASDisplayNode {
+         let tabBarBottomInset: CGFloat
+         let tabBarSideInset: CGFloat
+         if isSystemLayout {
+             // iOS 27 floats the bar at least 21pt above the bottom edge and from the sides (`minimumPlatterInsets`),
+             // and higher by as much as the safe area reaches past the home affordance's 21pt allowance in a 34pt
+             // portrait inset.
+-            tabBarBottomInset = max(max(21.0, params.layout.insets(options: []).bottom - 13.0), keyboardBottomInset)
++            tabBarBottomInset = max(max(21.0, params.layout.insets(options: []).bottom - 13.0), keyboardBottomInset) + CGFloat(params.ayuLift)
+             tabBarSideInset = 21.0
+         } else {
+-            tabBarBottomInset = max(panelsBottomInset, keyboardBottomInset)
++            tabBarBottomInset = max(panelsBottomInset, keyboardBottomInset) + (sidePlacement == nil ? CGFloat(params.ayuLift) : 0.0)
+             tabBarSideInset = sideInset
+         }
 @@ -336,11 +410,11 @@ final class TabBarControllerNode: ASDisplayNode {
                  selectedId: selectedId,
                  outerInsets: UIEdgeInsets(top: 0.0, left: tabBarSideInset, bottom: tabBarBottomInset, right: tabBarSideInset),
@@ -215469,7 +215484,7 @@ index 490443fc..cfe03d63 100644
      public var isQuoteExpanded: Bool = false
      
      override public init() {
-@@ -199,10 +211,48 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -199,10 +211,49 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
          let textNodeLayout = TextNodeWithEntities.asyncLayout(maybeNode?.textNode)
          let imageNodeLayout = TransformImageNode.asyncLayout(maybeNode?.imageNode)
          let previousMediaReference = maybeNode?.previousMediaReference
@@ -215499,6 +215514,7 @@ index 490443fc..cfe03d63 100644
 +                        innerSubject: nil,
 +                        story: nil,
 +                        isSummarized: originalArguments.isSummarized,
++                        isLoading: originalArguments.isLoading,
 +                        parentMessage: originalArguments.parentMessage,
 +                        constrainedSize: originalArguments.constrainedSize,
 +                        animationCache: originalArguments.animationCache,
@@ -215519,7 +215535,7 @@ index 490443fc..cfe03d63 100644
              let fontSize = floor(arguments.presentationData.fontSize.baseDisplaySize * 14.0 / 17.0)
              let titleFont = Font.semibold(fontSize)
              let textFont = Font.regular(fontSize)
-@@ -569,7 +619,15 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -569,7 +620,15 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
              var updatedMediaReference: AnyMediaReference?
              var imageDimensions: CGSize?
              var hasRoundImage = false
@@ -215536,7 +215552,7 @@ index 490443fc..cfe03d63 100644
                  if let image = media as? TelegramMediaImage {
                      updatedMediaReference = .message(message: MessageReference(arguments.parentMessage), media: image)
                      if let representation = largestRepresentationForPhoto(image) {
-@@ -696,8 +754,11 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -696,8 +755,11 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                  isQuote = true
              }
              
@@ -215549,7 +215565,7 @@ index 490443fc..cfe03d63 100644
                  maxTitleNumberOfLines = 2
                  maxTextNumberOfLines = isQuoteExpanded ? 50 : 5
                  if imageTextInset != 0.0 {
-@@ -728,14 +789,20 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -728,14 +790,20 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
              
              let imageSide: CGFloat
              let titleLineHeight: CGFloat = titleLayout.linesRects().first?.height ?? 12.0
@@ -215574,7 +215590,7 @@ index 490443fc..cfe03d63 100644
                  if hasRoundImage {
                      radius = boundingSize.width / 2.0
                      imageSize.width += 2.0
-@@ -767,7 +834,11 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -767,7 +835,11 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                  mediaUserLocation = .peer(message.id.peerId)
              }
              
@@ -215587,7 +215603,7 @@ index 490443fc..cfe03d63 100644
                  if let imageReference = updatedMediaReference.concrete(TelegramMediaImage.self) {
                      updateImageSignal = chatMessagePhotoThumbnail(account: arguments.context.account, userLocation: mediaUserLocation, photoReference: imageReference, blurred: hasSpoiler)
                  } else if let fileReference = updatedMediaReference.concrete(TelegramMediaFile.self) {
-@@ -783,12 +854,97 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -783,12 +855,97 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
              size.width = max(titleLayout.size.width + additionalTitleWidth - textInsets.left - textInsets.right, textLeftInset + textLayout.size.width - textInsets.left - textInsets.right - textCutoutWidth) + leftInset + 6.0
              size.height = titleLayout.size.height + textLayout.size.height - 2 * (textInsets.top + textInsets.bottom) + 2 * spacing
              size.height += 2.0
@@ -215685,7 +215701,7 @@ index 490443fc..cfe03d63 100644
              
              return (size, { realSize, attemptSynchronous, animation in
                  let node: ChatMessageReplyInfoNode
-@@ -804,7 +960,18 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -804,7 +961,18 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                  }
                  
                  node.previousMediaReference = updatedMediaReference
@@ -215704,7 +215720,7 @@ index 490443fc..cfe03d63 100644
                  //node.textNode?.textNode.displaysAsynchronously = !arguments.presentationData.isPreview
                  
                  let titleNode = titleApply()
-@@ -843,11 +1010,14 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -843,11 +1011,14 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                          node.addSubnode(imageNode)
                          node.imageNode = imageNode
                      }
@@ -215720,7 +215736,7 @@ index 490443fc..cfe03d63 100644
                  } else if let imageNode = node.imageNode {
                      imageNode.removeFromSupernode()
                      node.imageNode = nil
-@@ -943,7 +1113,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -943,7 +1114,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                      node.contentNode.view.insertSubview(node.backgroundView, at: 0)
                  }
                  
@@ -215729,7 +215745,7 @@ index 490443fc..cfe03d63 100644
                  
                  node.backgroundView.frame = backgroundFrame
                  
-@@ -980,7 +1150,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -980,7 +1151,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                      animation: animation
                  )
                  
@@ -215738,7 +215754,7 @@ index 490443fc..cfe03d63 100644
                      let quoteIconFrame = CGRect(origin: CGPoint(x: backgroundFrame.maxX - 4.0 - quoteIcon.size.width, y: backgroundFrame.minY + 4.0), size: quoteIcon.size)
                      
                      let quoteIconView: UIImageView
-@@ -1121,8 +1291,160 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
+@@ -1121,8 +1292,160 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                      node.imageNode?.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
                  }
                  
@@ -215899,7 +215915,7 @@ index 490443fc..cfe03d63 100644
                  return node
              })
          }
-@@ -1354,3 +1676,218 @@ private final class StarsView: UIView {
+@@ -1354,3 +1677,218 @@ private final class StarsView: UIView {
          self.staticEmitterLayer.setValue(emitterPosition, forKeyPath: "emitterBehaviors.attractor.position")
      }
  }

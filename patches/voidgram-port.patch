@@ -142388,7 +142388,7 @@ index fda06c0..1e63fc0 100644
              tags: [Tag],
              customMessageListData: CustomMessageListData? = nil,
              isSideListAllThreadsItem: Bool = false,
-+            conceptsMuteExceptionCount: Int = 0
++            conceptsMuteExceptionCount: Int = 0,
              isSpam: Bool = false
          ) {
 +            self.conceptsMuteExceptionCount = conceptsMuteExceptionCount
@@ -142885,7 +142885,7 @@ index ab60a3b..cef0a40 100644
                              displayAsTopicList: peerEntry.displayAsTopicList,
                              tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters),
                              isSideListAllThreadsItem: peerEntry.isSideListAllThreadsItem,
-+                            conceptsMuteExceptionCount: peerEntry.conceptsMuteExceptionCount
++                            conceptsMuteExceptionCount: peerEntry.conceptsMuteExceptionCount,
                              isSpam: peerEntry.isSpam
                          )),
                          editing: editing,
@@ -142893,7 +142893,7 @@ index ab60a3b..cef0a40 100644
                                  displayAsTopicList: peerEntry.displayAsTopicList,
                                  tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters),
                                  isSideListAllThreadsItem: peerEntry.isSideListAllThreadsItem,
-+                                conceptsMuteExceptionCount: peerEntry.conceptsMuteExceptionCount
++                                conceptsMuteExceptionCount: peerEntry.conceptsMuteExceptionCount,
                                  isSpam: peerEntry.isSpam
                              )),
                              editing: editing,

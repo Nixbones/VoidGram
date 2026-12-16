@@ -141446,22 +141446,7 @@ index 0a2644d..619bdc8 100644
              }
              let audioInput = AVAssetWriterInput(
                  mediaType: .audio,
-@@ -718,6 +747,14 @@ final class VideoRecorder {
-                 sourceFormatHint: formatDescription
-             )
-             audioInput.expectsMediaDataInRealTime = true
-+            guard assetWriter.canAdd(audioInput) else {
-+                self.fail(.audioInitializationError)
-+            let audioInput = AVAssetWriterInput(
-+                mediaType: .audio,
-+                outputSettings: audioSettings,
-+                sourceFormatHint: formatDescription
-+            )
-+            audioInput.expectsMediaDataInRealTime = true
-             guard assetWriter.canAdd(audioInput) else {
-                 rejected.append("\(formatName): input not addable")
-                 continue
-@@ -814,7 +851,14 @@ final class VideoRecorder {
+@@ -814,7 +843,14 @@ final class VideoRecorder {
              return
          }
  
@@ -174284,21 +174269,20 @@ index 1072269..0dc7086 100644
                          subscriber.putError(failure.error)
                      }
                  }
-@@ -1515,7 +1530,12 @@ public final class Network: NSObject {
+@@ -1515,6 +1530,12 @@ public final class Network: NSObject {
          let requestGate = self.requestGate
          let launchLeadAvailable = self.launchLeadAvailable
          return Signal { [requestService, requestGate] subscriber in
--            let isLaunchLead = asLaunchLead && launchLeadAvailable.swap(false)
 +            // AyuGram TL hooks: a signed plugin may drop presence/read-mark calls; otherwise free.
 +            let ayuObserved = AyuTLHooks.isActive
 +            if ayuObserved, AyuTLHooks.shouldBlock(data.0.name) {
 +                subscriber.putCompletion()
 +                return EmptyDisposable
 +            }
+             let isLaunchLead = asLaunchLead && launchLeadAvailable.swap(false)
              let request = NetworkEngineRequest(
                  payload: data.1.makeData(),
-                 metadata: WrappedRequestMetadata(metadata: WrappedFunctionDescription(data.0), tag: tag),
-@@ -1534,6 +1554,9 @@ public final class Network: NSObject {
+@@ -1534,6 +1555,9 @@ public final class Network: NSObject {
                  completed: { result in
                      switch result {
                      case let .success(response):
@@ -174308,7 +174292,7 @@ index 1072269..0dc7086 100644
                          if let result = (response.result as! BoxedMessage).body as? T {
                              subscriber.putNext(result)
                              subscriber.putCompletion()
-@@ -1542,6 +1565,9 @@ public final class Network: NSObject {
+@@ -1542,6 +1566,9 @@ public final class Network: NSObject {
                              subscriber.putError(MTRpcError(errorCode: 500, errorDescription: "TL_VERIFICATION_ERROR"))
                          }
                      case let .failure(failure):
@@ -174318,7 +174302,7 @@ index 1072269..0dc7086 100644
                          subscriber.putError(failure.error)
                      }
                  }
-@@ -1827,7 +1853,8 @@ public func retryRequest<T>(signal: Signal<T, MTRpcError>) -> Signal<T, NoError>
+@@ -1827,7 +1854,8 @@ public func retryRequest<T>(signal: Signal<T, MTRpcError>) -> Signal<T, NoError>
  public func retryRequestIfNotFrozen<T>(signal: Signal<T, MTRpcError>) -> Signal<T?, NoError> {
      return signal
      |> retry(retryOnError: { error in
@@ -174615,7 +174599,7 @@ index a42bcb9..eff9002 100644
              let requestChats: Signal<Api.messages.Dialogs, MTRpcError> = retries ? (dialogsRequest |> retryRequest |> castError(MTRpcError.self)) : dialogsRequest
 +            |> `catch` { error -> Signal<Api.messages.Dialogs, MTRpcError> in
 +                if error.errorDescription == "BOT_METHOD_INVALID" {
-+                    return .single(.dialogsNotModified)
++                    return .single(.dialogsNotModified(.init(count: 0)))
 +                }
 +                return .fail(error)
 +            }
@@ -174700,12 +174684,13 @@ diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStories
 index 342fef3..056afc5 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
-@@ -136,6 +136,8 @@ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager
+@@ -136,6 +136,9 @@ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager
      guard let inputPeer = apiInputPeer(peer) else {
          return .complete()
      }
 +    if AyuStoryPrivacy.hidesViews(network) {
 +        return .complete()
++    }
      return requestRetryingTransientErrors(network.request(Api.functions.stories.readStories(peer: inputPeer, maxId: operation.storyId)), once: once, logTag: "SynchronizeViewStories", describe: { "stories.readStories" })
      |> `catch` { _ -> Signal<[Int32], NoError> in
          return .single([])
@@ -174889,7 +174874,7 @@ index ab53700..2f4555e 100644
                  case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
                      // A transient error is asked again with the backoff; a definite answer ends the push, logged (R-1).
 -                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId)), describe: { "\(peerId): channels.readHistory(\(maxIncomingReadId))" })
-+                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.requestAyuCloudRead(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId, peerId: peerId.toInt64()), describe: { "\(peerId): channels.readHistory(\(maxIncomingReadId))" })
++                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.requestAyuCloudRead(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId), peerId: peerId.toInt64()), describe: { "\(peerId): channels.readHistory(\(maxIncomingReadId))" })
                      |> mapToSignal { _ -> Signal<Void, NoError> in
                          return .complete()
                      }
@@ -174898,7 +174883,7 @@ index ab53700..2f4555e 100644
                  case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
                      // A transient error is asked again with the backoff; a definite answer ends the push, logged (R-1).
 -                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId)), describe: { "\(peerId): messages.readHistory(\(maxIncomingReadId))" })
-+                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.requestAyuCloudRead(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId, peerId: peerId.toInt64()), describe: { "\(peerId): messages.readHistory(\(maxIncomingReadId))" })
++                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.requestAyuCloudRead(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId), peerId: peerId.toInt64()), describe: { "\(peerId): messages.readHistory(\(maxIncomingReadId))" })
                      |> mapToSignal { result -> Signal<Void, NoError> in
                          if let result = result {
                              switch result {
@@ -200458,7 +200443,7 @@ index 22e73b7..a1bce42 100644
          let recordMoreSize = self.recordMoreButton.update(theme: interfaceState.theme)
          self.recordMoreButton.accessibilityLabel = interfaceState.strings.VoiceOver_Recording_RecordMore
          let recordMoreButtonFrame = CGRect(origin: CGPoint(x: width - rightInset - 50.0 - UIScreenPixel, y: -52.0), size: recordMoreSize)
-@@ -4647,11 +4687,138 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4647,11 +4687,137 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              overscrollIsland.updateAnchor(container: container, anchorFrame: anchorFrame)
          }
  
@@ -200526,7 +200511,6 @@ index 22e73b7..a1bce42 100644
 +            self.ayuFormattingBar = nil
 +            self.ayuFormattingButtons = []
 +        }
-+        if isAgentLayout {
          if isAgentLayout && !isAgentCollapsed {
              return contentHeight + self.agentContainerExtraBottomInset
          }
@@ -200597,7 +200581,7 @@ index 22e73b7..a1bce42 100644
      
      private func overscrollIslandAnchor() -> (container: UIView, anchorFrame: CGRect) {
          let container = self.glassBackgroundContainer.contentView
-@@ -4693,6 +4860,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4693,6 +4859,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          self.interfaceInteraction?.openBoostToUnrestrict()
      }
      
@@ -200608,7 +200592,7 @@ index 22e73b7..a1bce42 100644
      @objc private func viewOncePressed() {
          guard let context = self.context, let interfaceState = self.presentationInterfaceState else {
              return
-@@ -5101,8 +5272,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -5101,8 +5271,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              let counterColor: UIColor = textCount > inputTextMaxLength ? presentationInterfaceState.theme.chat.inputPanel.panelControlDestructiveColor : presentationInterfaceState.theme.chat.inputPanel.panelControlColor
              
              let remainingCount = max(-999, inputTextMaxLength - textCount)
@@ -200621,7 +200605,7 @@ index 22e73b7..a1bce42 100644
          } else {
              self.counterTextNode.attributedText = NSAttributedString(string: "", font: counterFont, textColor: .black)
          }
-@@ -5630,8 +5804,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -5630,8 +5803,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              rightInset += compactBottomSideInset
              
              let baseWidth = width - leftInset - self.leftMenuInset - rightInset - self.rightSlowModeInset + self.currentTextInputBackgroundWidthOffset - additionalSideInsets.right
@@ -200633,7 +200617,7 @@ index 22e73b7..a1bce42 100644
              if !self.bounds.size.height.isEqual(to: panelHeight) {
                  self.updateHeight(animated)
              } else {
-@@ -7317,6 +7492,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -7317,6 +7491,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
      }
      
      override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -200644,7 +200628,7 @@ index 22e73b7..a1bce42 100644
          if let audioRecordingCancelIndicator = self.audioRecordingCancelIndicator {
              if let result = audioRecordingCancelIndicator.hitTest(self.view.convert(point, to: audioRecordingCancelIndicator), with: event) {
                  return result
-@@ -7407,6 +7586,16 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -7407,6 +7585,16 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          return nil
      }
      
@@ -297894,7 +297878,15 @@ index 8ca5944..ba294c0 100644
                  if let nextChannelToRead = strongSelf.nextChannelToRead {
                      // A landing may already be running from an earlier release — the control stays at
                      // full expansion for its whole duration, so a second qualifying release inside it
-@@ -2157,7 +2170,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -1522,6 +1535,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+                     strongSelf.beginOverscrollActionLanding()
+                 }
+             }
++            }
+         }
+         
+         self.listView.didEndScrolling = { [weak self] _ in
+@@ -2157,7 +2171,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          }
          
          let recommendedChannels: Signal<RecommendedChannels?, NoError>
@@ -297904,7 +297896,7 @@ index 8ca5944..ba294c0 100644
              recommendedChannels = self.context.engine.peers.recommendedChannels(peerId: peerId)
          } else {
              recommendedChannels = .single(nil)
-@@ -2220,7 +2234,14 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -2220,7 +2235,14 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          let messageViewQueue = Queue.mainQueue()
          let historyViewTransitionDisposable = (combineLatest(queue: messageViewQueue,
              historyViewUpdate |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_historyViewUpdate"),
@@ -297920,7 +297912,7 @@ index 8ca5944..ba294c0 100644
              selectedMessages |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_selectedMessages"),
              updatingMedia |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_updatingMedia"),
              automaticDownloadNetworkType |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_automaticDownloadNetworkType"),
-@@ -2572,7 +2593,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -2572,7 +2594,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                      adMessage: allAdMessages.fixed,
                      dynamicAdMessages: allAdMessages.opportunistic,
                      isMusicPlaylist: isMusicPlaylist,
@@ -297930,7 +297922,7 @@ index 8ca5944..ba294c0 100644
                  )
                  let lastHeaderId = filteredEntries.last.flatMap { listMessageDateHeaderId(timestamp: $0.index.timestamp) } ?? 0
                  let processedView = ChatHistoryView(originalView: view, filteredEntries: filteredEntries, associatedData: associatedData, lastHeaderId: lastHeaderId, id: id, locationInput: update.2, ignoreMessagesInTimestampRange: update.3, ignoreMessageIds: update.4)
-@@ -3178,7 +3200,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -3178,7 +3201,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                  environment: {},
                  containerSize: CGSize(width: self.bounds.width, height: 200.0)
              )
@@ -297940,7 +297932,7 @@ index 8ca5944..ba294c0 100644
              if let overscrollView = self.overscrollView {
                  if self.isDraggingForOverscrollAction, self.listView.holdsOverscrollActionDuringDrag,
                     !self.freezeOverscrollControlProgress {
-@@ -4237,6 +4261,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -4237,6 +4262,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          self.chatHistoryLocationValue = ChatHistoryLocationInput(content: .Scroll(subject: MessageHistoryScrollToSubject(index: .message(toIndex), quote: quote.flatMap { quote in MessageHistoryScrollToSubject.Quote(string: quote.string, offset: quote.offset) }, subject: subject, setupReply: setupReply), anchorIndex: .message(toIndex), sourceIndex: .message(fromIndex), scrollPosition: scrollPosition, animated: animated, highlight: highlight, setupReply: setupReply), id: self.takeNextHistoryLocationId())
      }
      
@@ -303469,7 +303461,7 @@ index 6182073..db6bdd0 100644
              },
              canSendMessages: {
                  return false
-@@ -2967,7 +3048,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+@@ -2967,7 +3048,11 @@ public final class SharedAccountContextImpl: SharedAccountContext {
              },
              editScheduledMessagesTime: { _ in
              },
@@ -303479,14 +303471,10 @@ index 6182073..db6bdd0 100644
 +                    screenshotHooks.cutText(message.id, range)
 +                    return
 +                }
-+                guard let textSelection = feedActions?.textSelection else {
-+                    return
-+                }
-+                switch action {
                  guard let textSelection = feedActions?.textSelection else {
                      return
                  }
-@@ -3119,6 +3208,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+@@ -3119,6 +3204,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
              stickerSettings: ChatInterfaceStickerSettings(),
              presentationContext: ChatPresentationContext(context: context, backgroundNode: backgroundNode as? WallpaperBackgroundNode)
          )

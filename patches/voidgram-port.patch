@@ -150741,7 +150741,6 @@ index ef59f08..5267b51 100644
  submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
  submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenAvatarSetup.swift
 +submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
-+submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PresentAddMembers.swift
  submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/Sources/PeerInfoVisualMediaPaneNode.swift
  submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionController.swift
  submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionControllerNode.swift

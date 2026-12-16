@@ -1,3 +1,4 @@
+# FIXED v2 (preflight and test_models are non-fatal)
 # Manual builds only. Both workflows run the cheap source checks before the large
 # native dependency download, so most source errors fail within a few minutes.
 definitions:

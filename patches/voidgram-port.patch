@@ -303687,7 +303687,20 @@ index 0e41f69..e1903ba 100644
                  }
                  |> distinctUntilChanged
                  
-@@ -1164,7 +1167,10 @@ public final class SharedWakeupManager {
+@@ -1151,8 +1154,11 @@ public final class SharedWakeupManager {
+     
+     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
+         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
++        // VoidGram: silent keepalive audio (backgroundAudio task) must keep accounts active
++        // here too, otherwise updateAccounts puts them to sleep while iOS keeps the app awake.
++        let hasBackgroundAudioTask = self.accountsAndTasks.contains(where: { $0.2.backgroundAudio })
+         
+-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil {
++        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || hasBackgroundAudioTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil {
+             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
+             
+             for (account, primary, tasks) in self.accountsAndTasks {
+@@ -1164,7 +1170,10 @@ public final class SharedWakeupManager {
                      account.shouldBeServiceTaskMaster.set(.single(.never))
                  }
                  account.shouldExplicitelyKeepWorkerConnections.set(.single(tasks.backgroundAudio || tasks.backgroundLocation || tasks.importantTasks.pendingStoryCount != 0 || tasks.importantTasks.pendingMessageCount != 0))

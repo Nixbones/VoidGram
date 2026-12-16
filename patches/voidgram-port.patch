@@ -148735,7 +148735,16 @@ index fb35fc9..0760a52 100644
      }
      
      private func setupImageRecognition(_ generate: @escaping (TransformImageArguments) -> DrawingContext?, dimensions: PixelDimensions) {
-@@ -458,6 +483,14 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -433,6 +458,8 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+                                     parentController?.present(controller, in: .window(.root))
+                                 }
+                             }
++                        case .cutFromScreenshot(range: _):
++                            break
+                         }
+                     })
+                     recognizedContentNode.barcodeAction = { [weak self] payload, rect in
+@@ -458,6 +485,14 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
      }
      
      fileprivate func setMessage(_ message: Message, mediaSubject: GalleryMediaSubject?, displayInfo: Bool, translateToLanguage: String?, peerIsCopyProtected: Bool, isSecret: Bool, location: MessageHistoryEntryLocation?) {
@@ -148750,7 +148759,7 @@ index fb35fc9..0760a52 100644
          self.message = message
          self.mediaSubject = mediaSubject
          self.displayInfo = displayInfo
-@@ -467,6 +500,20 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -467,6 +502,20 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
          self.imageNode.captureProtected = message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.isCopyProtected() || peerIsCopyProtected || isSecret || message.paidContent != nil
          self.updateFooter(animated: false)
          
@@ -148771,7 +148780,7 @@ index fb35fc9..0760a52 100644
          var title: String?
          if let _ = message.adAttribute {
              title = self.presentationData.strings.Gallery_Ad
-@@ -1170,6 +1217,356 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -1170,6 +1219,356 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
          self.statusNodeContainer.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, timingFunction: CAMediaTimingFunctionName.easeIn.rawValue, removeOnCompletion: false)
      }
      
@@ -204864,7 +204873,7 @@ index 7dcf0dc..ee0d598 100644
              items[currentPeerInfoSection]!.append(
                  PeerInfoScreenLabeledValueItem(
                      id: ItemUsername,
-@@ -694,18 +1033,33 @@ func infoItems(
+@@ -694,18 +1033,19 @@ func infoItems(
                  )
              )
              if let _ = channel.addressName {
@@ -204874,20 +204883,6 @@ index 7dcf0dc..ee0d598 100644
                  items[currentPeerInfoSection]!.append(PeerInfoScreenCommentItem(id: ItemUsernameInfo, text: presentationData.strings.PeerInfo_PrivateShareLinkInfo))
              }
          } else {
-+            if let location = (data.cachedData as? CachedChannelData)?.peerGeoLocation {
-+                items[.groupLocation]!.append(PeerInfoScreenHeaderItem(id: ItemLocationHeader, text: presentationData.strings.GroupInfo_Location.uppercased()))
-+
-+                let imageSignal = chatMapSnapshotImage(engine: context.engine, resource: MapSnapshotMediaResource(latitude: location.latitude, longitude: location.longitude, width: 90, height: 90))
-+                items[.groupLocation]!.append(PeerInfoScreenAddressItem(
-+                    id: ItemLocation,
-+                    label: "",
-+                    text: location.address.replacingOccurrences(of: ", ", with: "\n"),
-+                    imageSignal: imageSignal,
-+                    action: {
-+                        interaction.openLocation()
-+                    }
-+                ))
-+            }
 +
              if let mainUsername = channel.addressName {
                  var additionalUsernames: String?
@@ -204900,7 +204895,7 @@ index 7dcf0dc..ee0d598 100644
                  items[currentPeerInfoSection]!.append(
                      PeerInfoScreenLabeledValueItem(
                          id: ItemUsername,
-@@ -755,7 +1109,7 @@ func infoItems(
+@@ -755,7 +1095,7 @@ func infoItems(
                  } else {
                      aboutText = nil
                  }
@@ -204909,7 +204904,7 @@ index 7dcf0dc..ee0d598 100644
                  if let aboutText = aboutText {
                      var enabledEntities = enabledPublicBioEntities
                      if case .group = channel.info {
-@@ -767,18 +1121,18 @@ func infoItems(
+@@ -767,18 +1107,18 @@ func infoItems(
                          interaction.requestLayout(animated)
                      }))
                  }
@@ -204931,7 +204926,7 @@ index 7dcf0dc..ee0d598 100644
                  if let linkedCommunityData = data.linkedCommunityData, case .member = linkedCommunityData.peer.participationStatus {
                      items[.community]!.append(PeerInfoScreenCommunityItem(
                          id: ItemCommunity,
-@@ -804,14 +1158,14 @@ func infoItems(
+@@ -804,14 +1144,14 @@ func infoItems(
                          if channel.adminRights != nil || channel.flags.contains(.isCreator) {
                              let adminCount = cachedData.participantsSummary.adminCount ?? 0
                              let memberCount = cachedData.participantsSummary.memberCount ?? 0
@@ -204948,7 +204943,7 @@ index 7dcf0dc..ee0d598 100644
                              if let count = data.requests?.count, count > 0 {
                                  items[.peerMembers]!.append(PeerInfoScreenDisclosureItem(id: ItemMemberRequests, label: .badge(presentationStringsFormattedNumber(count, presentationData.dateTimeFormat.groupingSeparator), presentationData.theme.list.itemAccentColor), text: presentationData.strings.GroupInfo_MemberRequests, icon: PresentationResourcesSettings.groupRequests, action: {
                                      interaction.openParticipantsSection(.memberRequests)
-@@ -820,7 +1174,7 @@ func infoItems(
+@@ -820,7 +1160,7 @@ func infoItems(
                          }
                      }
                  }
@@ -204957,7 +204952,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.adminRights != nil || channel.flags.contains(.isCreator) {
                      let section: InfoSection
                      if case .group = channel.info {
-@@ -831,15 +1185,15 @@ func infoItems(
+@@ -831,15 +1171,15 @@ func infoItems(
                      if cachedData.flags.contains(.canViewRevenue) || cachedData.flags.contains(.canViewStarsRevenue) {
                          let revenueBalance = data.revenueStatsState?.balances.currentBalance.amount.value ?? 0
                          let starsBalance = data.starsRevenueStatsState?.balances.currentBalance.amount ?? StarsAmount.zero
@@ -204976,7 +204971,7 @@ index 7dcf0dc..ee0d598 100644
                              let attributedString = NSMutableAttributedString()
                              if overallRevenueBalance > 0 {
                                  attributedString.append(NSAttributedString(string: "#\(formatTonAmountText(revenueBalance, dateTimeFormat: presentationData.dateTimeFormat))", font: labelFont, textColor: labelColor))
-@@ -849,7 +1203,7 @@ func infoItems(
+@@ -849,7 +1189,7 @@ func infoItems(
                                      attributedString.append(NSAttributedString(string: " ", font: labelFont, textColor: labelColor))
                                  }
                                  attributedString.append(NSAttributedString(string: "*", font: labelFont, textColor: labelColor))
@@ -204985,7 +204980,7 @@ index 7dcf0dc..ee0d598 100644
                                  let formattedLabel = formatStarsAmountText(starsBalance, dateTimeFormat: presentationData.dateTimeFormat)
                                  let starsAttributedString = tonAmountAttributedString(formattedLabel, integralFont: labelFont, fractionalFont: smallLabelFont, color: labelColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator).mutableCopy() as! NSMutableAttributedString
                                  attributedString.append(starsAttributedString)
-@@ -862,13 +1216,13 @@ func infoItems(
+@@ -862,13 +1202,13 @@ func infoItems(
                                  attributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 1, file: nil, custom: .stars(tinted: false)), range: NSRange(range, in: attributedString.string))
                                  attributedString.addAttribute(.baselineOffset, value: 1.5, range: NSRange(range, in: attributedString.string))
                              }
@@ -205001,7 +204996,7 @@ index 7dcf0dc..ee0d598 100644
                      let settingsTitle: String
                      switch channel.info {
                      case .broadcast:
-@@ -880,7 +1234,7 @@ func infoItems(
+@@ -880,7 +1220,7 @@ func infoItems(
                          interaction.openEditing()
                      }))
                  }
@@ -205010,7 +205005,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.manageDirect), let personalChannel = data.personalChannel {
                      let peerId = personalChannel.peer.peerId
                      items[.channelMonoforum]?.append(PeerInfoScreenPersonalChannelItem(id: ItemPeerPersonalChannel, context: context, data: personalChannel, controller: { [weak interaction] in
-@@ -897,6 +1251,13 @@ func infoItems(
+@@ -897,6 +1237,13 @@ func infoItems(
                  }
              }
          }
@@ -205024,7 +205019,7 @@ index 7dcf0dc..ee0d598 100644
      } else if case let .legacyGroup(group) = data.peer {
          if let cachedData = data.cachedData as? CachedGroupData {
              let aboutText: String?
-@@ -909,7 +1270,7 @@ func infoItems(
+@@ -909,7 +1256,7 @@ func infoItems(
              } else {
                  aboutText = nil
              }
@@ -205033,7 +205028,7 @@ index 7dcf0dc..ee0d598 100644
              if let aboutText = aboutText {
                  items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 0, label: presentationData.strings.Channel_Info_Description, text: aboutText, textColor: .primary, textBehavior: .multiLine(maxLines: 100, enabledEntities: enabledPrivateBioEntities), action: isMyProfile ? { node, _ in
                      bioContextAction(node, nil, nil)
-@@ -919,7 +1280,7 @@ func infoItems(
+@@ -919,7 +1266,7 @@ func infoItems(
              }
          }
      }
@@ -205042,7 +205037,7 @@ index 7dcf0dc..ee0d598 100644
      if let peer = data.peer, let members = data.members, case let .shortList(_, memberList) = members {
          var canAddMembers = false
          if case let .legacyGroup(group) = data.peer {
-@@ -942,13 +1303,13 @@ func infoItems(
+@@ -942,13 +1289,13 @@ func infoItems(
                  }
              }
          }
@@ -205058,7 +205053,7 @@ index 7dcf0dc..ee0d598 100644
          for member in memberList {
              let isAccountPeer = member.id == context.account.peerId
              items[.peerMembers]!.append(PeerInfoScreenMemberItem(id: member.id, context: .account(context), enclosingPeer: peer, member: member, isAccount: false, action: isAccountPeer ? { _ in
-@@ -974,16 +1335,30 @@ func infoItems(
+@@ -974,16 +1321,30 @@ func infoItems(
              }))
          }
      }
@@ -205091,7 +205086,7 @@ index 7dcf0dc..ee0d598 100644
  func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, state: PeerInfoState, chatLocation: ChatLocation, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction) -> [(AnyHashable, [PeerInfoScreenItem])] {
      enum Section: Int, CaseIterable {
          case notifications
-@@ -998,19 +1373,19 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -998,19 +1359,19 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
          case community
          case peerActions
      }
@@ -205114,7 +205109,7 @@ index 7dcf0dc..ee0d598 100644
              let ItemSuggestBirthdate = 2
              let ItemSuggestPhoto = 3
              let ItemCustomPhoto = 4
-@@ -1019,24 +1394,24 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1019,24 +1380,24 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
              let ItemDelete = 7
              let ItemUsername = 8
              let ItemAffiliateProgram = 9
@@ -205144,7 +205139,7 @@ index 7dcf0dc..ee0d598 100644
                  var canSetupRefProgram = false
                  if let data = context.currentAppConfiguration.with({ $0 }).data, let value = data["starref_program_allowed"] {
                      if let value = value as? Double {
-@@ -1045,7 +1420,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1045,7 +1406,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          canSetupRefProgram = value
                      }
                  }
@@ -205153,7 +205148,7 @@ index 7dcf0dc..ee0d598 100644
                  if canSetupRefProgram {
                      let programTitleValue: PeerInfoScreenDisclosureItem.Label
                      if let cachedData = data.cachedData as? CachedUserData, let starRefProgram = cachedData.starRefProgram, starRefProgram.endDate == nil {
-@@ -1057,13 +1432,13 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1057,13 +1418,13 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          interaction.editingOpenAffiliateProgram()
                      }))
                  }
@@ -205169,7 +205164,7 @@ index 7dcf0dc..ee0d598 100644
                  items[.peerSettings]!.append(PeerInfoScreenActionItem(id: ItemIntro, text: presentationData.strings.PeerInfo_Bot_EditIntro, icon: UIImage(bundleImageName: "Peer Info/BotIntro"), action: {
                      interaction.openPeerMention("botfather", .withBotStartPayload(ChatControllerInitialBotStart(payload: "\(user.addressName ?? "")-intro", behavior: .interactive)))
                  }))
-@@ -1076,7 +1451,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1076,7 +1437,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                  items[.peerSettings]!.append(PeerInfoScreenCommentItem(id: ItemBotInfo, text: presentationData.strings.PeerInfo_Bot_BotFatherInfo, linkAction: { _ in
                      interaction.openPeerMention("botfather", .default)
                  }))
@@ -205178,7 +205173,7 @@ index 7dcf0dc..ee0d598 100644
                  if let linkedCommunityId = user.linkedCommunityId {
                      if let linkedCommunityData = data.linkedCommunityData, case .member = linkedCommunityData.peer.participationStatus {
                          items[.community]!.append(PeerInfoScreenCommunityItem(
-@@ -1104,7 +1479,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1104,7 +1465,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                  }
              } else if !user.flags.contains(.isSupport) {
                  let compactName = EnginePeer(user).compactDisplayTitle
@@ -205187,7 +205182,7 @@ index 7dcf0dc..ee0d598 100644
                  if let cachedData = data.cachedData as? CachedUserData {
                      items[.peerNote]!.append(PeerInfoScreenNoteListItem(
                          id: ItemNote,
-@@ -1116,35 +1491,35 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1116,35 +1477,35 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              interaction.requestLayout(animated)
                          }
                      ))
@@ -205230,7 +205225,7 @@ index 7dcf0dc..ee0d598 100644
                  if user.photo.first?.isPersonal == true || state.updatingAvatar != nil {
                      var representation: TelegramMediaImageRepresentation?
                      var originalIsVideo: Bool?
-@@ -1152,14 +1527,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1152,14 +1513,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          representation = photo?.representationForDisplayAtSize(PixelDimensions(width: 28, height: 28))
                          originalIsVideo = !(photo?.videoRepresentations.isEmpty ?? true)
                      }
@@ -205247,7 +205242,7 @@ index 7dcf0dc..ee0d598 100644
                      let imageSignal: Signal<UIImage?, NoError>
                      if let representation, let signal = peerAvatarImage(account: context.account, peerReference: PeerReference(user), authorOfMessage: nil, representation: representation, displayDimensions: CGSize(width: 28.0, height: 28.0)) {
                          imageSignal = signal
-@@ -1169,14 +1544,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1169,14 +1530,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      } else {
                          imageSignal = peerAvatarCompleteImage(account: context.account, peer: EnginePeer(user), forceProvidedRepresentation: true, representation: representation, size: CGSize(width: 28.0, height: 28.0))
                      }
@@ -205264,7 +205259,7 @@ index 7dcf0dc..ee0d598 100644
              if data.isContact {
                  items[.peerSettings]!.append(PeerInfoScreenActionItem(id: ItemDelete, text: presentationData.strings.UserInfo_DeleteContact, color: .destructive, action: {
                      interaction.requestDeleteContact()
-@@ -1205,7 +1580,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1205,7 +1566,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                  let ItemCommunity = 18
                  let ItemRemoveFromCommunity = 19
                  let ItemWelcomeMessages = 20
@@ -205273,7 +205268,7 @@ index 7dcf0dc..ee0d598 100644
                  let isCreator = channel.flags.contains(.isCreator)
  
                  if channel.hasPermission(.changeInfo) {
-@@ -1231,7 +1606,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1231,7 +1592,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          interaction.editingOpenInviteLinksSetup()
                      }))
                  }
@@ -205282,7 +205277,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.changeInfo) {
                      let discussionGroupTitle: String
                      if let _ = data.cachedData as? CachedChannelData {
-@@ -1247,12 +1622,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1247,12 +1608,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      } else {
                          discussionGroupTitle = "..."
                      }
@@ -205297,7 +205292,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.changeInfo) {
                      let label: String
                      if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
-@@ -1280,7 +1655,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1280,7 +1641,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          interaction.editingOpenReactionsSetup()
                      }))
                  }
@@ -205306,7 +205301,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.manageWelcomeMessages) {
                      items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemWelcomeMessages, label: welcomeMessagesLabel, text: presentationData.strings.GroupInfo_WelcomeMessages, icon: PresentationResourcesSettings.welcome, action: {
                          interaction.editingOpenWelcomeMessages()
-@@ -1296,7 +1671,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1296,7 +1657,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          colors.append(profileColor)
                      }
                      let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
@@ -205315,7 +205310,7 @@ index 7dcf0dc..ee0d598 100644
                      var boostIcon: UIImage?
                      if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
                          boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
-@@ -1304,7 +1679,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1304,7 +1665,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPeerColor, label: .image(colorImage, colorImage.size), additionalBadgeIcon: boostIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: PresentationResourcesSettings.chatAppearance, action: {
                          interaction.editingOpenNameColorSetup()
                      }))
@@ -205324,7 +205319,7 @@ index 7dcf0dc..ee0d598 100644
                      let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
                      var isLocked = true
                      if let boostLevel = boostStatus?.level, boostLevel >= BoostSubject.autoTranslate.requiredLevel(group: false, context: context, configuration: premiumConfiguration) {
-@@ -1318,7 +1693,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1318,7 +1679,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          }
                      }))
                  }
@@ -205333,7 +205328,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.changeInfo) {
                      let labelString: NSAttributedString
                      if channel.linkedMonoforumId != nil {
-@@ -1330,7 +1705,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1330,7 +1691,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                                  let labelColor = presentationData.theme.list.itemSecondaryTextColor
                                  let attributedString = tonAmountAttributedString(formattedLabel, integralFont: labelFont, fractionalFont: smallLabelFont, color: labelColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator).mutableCopy() as! NSMutableAttributedString
                                  attributedString.insert(NSAttributedString(string: "*", font: labelFont, textColor: labelColor), at: 0)
@@ -205342,7 +205337,7 @@ index 7dcf0dc..ee0d598 100644
                                  if let range = attributedString.string.range(of: "*") {
                                      attributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: false)), range: NSRange(range, in: attributedString.string))
                                      attributedString.addAttribute(.baselineOffset, value: 1.5, range: NSRange(range, in: attributedString.string))
-@@ -1339,26 +1714,26 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1339,26 +1700,26 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              } else {
                                  let labelFont = Font.regular(presentationData.listsFontSize.itemListBaseFontSize)
                                  let labelColor = presentationData.theme.list.itemSecondaryTextColor
@@ -205374,7 +205369,7 @@ index 7dcf0dc..ee0d598 100644
                      if let personalChannel = data.personalChannel {
                          let peerId = personalChannel.peer.peerId
                          items[.linkedMonoforum]?.append(PeerInfoScreenPersonalChannelItem(id: 1, context: context, data: personalChannel, controller: { [weak interaction] in
-@@ -1374,7 +1749,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1374,7 +1735,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          }))
                      }
                  }
@@ -205383,7 +205378,7 @@ index 7dcf0dc..ee0d598 100644
                  var canEditMembers = false
                  if channel.hasPermission(.banMembers) && (channel.adminRights != nil || channel.flags.contains(.isCreator)) {
                      canEditMembers = true
-@@ -1389,27 +1764,27 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1389,27 +1750,27 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          adminCount = 0
                          memberCount = 0
                      }
@@ -205415,7 +205410,7 @@ index 7dcf0dc..ee0d598 100644
                  if canEditMembers {
                      let bannedCount: Int32
                      if let cachedData = data.cachedData as? CachedChannelData {
-@@ -1420,12 +1795,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1420,12 +1781,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemBanned, label: .text("\(bannedCount == 0 ? "" : "\(presentationStringsFormattedNumber(bannedCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.GroupInfo_Permissions_Removed, icon: PresentationResourcesSettings.block, action: {
                          interaction.openParticipantsSection(.banned)
                      }))
@@ -205430,7 +205425,7 @@ index 7dcf0dc..ee0d598 100644
                  if channel.hasPermission(.changeInfo) {
                      var canJoinRefProgram = false
                      if let data = context.currentAppConfiguration.with({ $0 }).data, let value = data["starref_connect_allowed"] {
-@@ -1435,14 +1810,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1435,14 +1796,14 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              canJoinRefProgram = value
                          }
                      }
@@ -205447,7 +205442,7 @@ index 7dcf0dc..ee0d598 100644
                  if isCreator {
                      if let linkedCommunityId = channel.linkedCommunityId {
                          if let linkedCommunityData = data.linkedCommunityData {
-@@ -1495,33 +1870,63 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1495,33 +1856,49 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                  let ItemCommunity = 122
                  let ItemRemoveFromCommunity = 123
                  let ItemWelcomeMessages = 124
@@ -205458,20 +205453,6 @@ index 7dcf0dc..ee0d598 100644
 -                
 +
                  if let cachedData = data.cachedData as? CachedChannelData {
-+                    if isCreator, let location = cachedData.peerGeoLocation {
-+                        items[.groupLocation]!.append(PeerInfoScreenHeaderItem(id: ItemLocationHeader, text: presentationData.strings.GroupInfo_Location.uppercased()))
-+
-+                        let imageSignal = chatMapSnapshotImage(engine: context.engine, resource: MapSnapshotMediaResource(latitude: location.latitude, longitude: location.longitude, width: 90, height: 90))
-+                        items[.groupLocation]!.append(PeerInfoScreenAddressItem(
-+                            id: ItemLocation,
-+                            label: "",
-+                            text: location.address.replacingOccurrences(of: ", ", with: "\n"),
-+                            imageSignal: imageSignal,
-+                            action: {
-+                                interaction.openLocation()
-+                            }
-+                        ))
-+                    }
 +
                      if isCreator || (channel.adminRights != nil && channel.hasPermission(.pinMessages)) {
 -                        if cachedData.flags.contains(.canChangeUsername) {
@@ -205522,7 +205503,7 @@ index 7dcf0dc..ee0d598 100644
                          if let linkedDiscussionPeer = data.linkedDiscussionPeer {
                              let peerTitle: String
                              if let addressName = linkedDiscussionPeer.addressName, !addressName.isEmpty {
-@@ -1529,12 +1934,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1529,12 +1906,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              } else {
                                  peerTitle = linkedDiscussionPeer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
                              }
@@ -205537,7 +205518,7 @@ index 7dcf0dc..ee0d598 100644
                          if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
                              let label: String
                              if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
-@@ -1573,7 +1978,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1573,7 +1950,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              }))
                          }
                      }
@@ -205546,7 +205527,7 @@ index 7dcf0dc..ee0d598 100644
                      if channel.hasPermission(.manageWelcomeMessages) {
                          items[.peerDataSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemWelcomeMessages, label: welcomeMessagesLabel, text: presentationData.strings.GroupInfo_WelcomeMessages, icon: PresentationResourcesSettings.welcome, action: {
                              interaction.editingOpenWelcomeMessages()
-@@ -1589,7 +1994,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1589,7 +1966,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              colors.append(profileColor)
                          }
                          let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
@@ -205555,7 +205536,7 @@ index 7dcf0dc..ee0d598 100644
                          var boostIcon: UIImage?
                          if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
                              boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
-@@ -1606,13 +2011,13 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1606,13 +1983,13 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              interaction.editingOpenPreHistorySetup()
                          }))
                      }
@@ -205571,7 +205552,7 @@ index 7dcf0dc..ee0d598 100644
                          var canSetupTopics = false
                          var topicsLimitedReason: TopicsLimitedReason?
                          if channel.flags.contains(.isForum) {
-@@ -1626,7 +2031,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1626,7 +2003,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                                  topicsLimitedReason = .participants(minParticipants)
                              }
                          }
@@ -205580,7 +205561,7 @@ index 7dcf0dc..ee0d598 100644
                          if canSetupTopics {
                              let label = channel.flags.contains(.isForum) ? presentationData.strings.PeerInfo_OptionTopics_Enabled : presentationData.strings.PeerInfo_OptionTopics_Disabled
                              items[.peerDataSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemTopics, label: .text(label), text: presentationData.strings.PeerInfo_OptionTopics, icon: PresentationResourcesSettings.topics, action: {
-@@ -1636,18 +2041,18 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1636,18 +2013,18 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                                      interaction.openForumSettings()
                                  }
                              }))
@@ -205602,7 +205583,7 @@ index 7dcf0dc..ee0d598 100644
                      if canViewAdminsAndBanned {
                          var activePermissionCount: Int?
                          if let defaultBannedRights = channel.defaultBannedRights {
-@@ -1665,7 +2070,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1665,7 +2042,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              }
                              activePermissionCount = count
                          }
@@ -205611,7 +205592,7 @@ index 7dcf0dc..ee0d598 100644
                          items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemMembers, label: .text(cachedData.participantsSummary.memberCount.flatMap { "\(presentationStringsFormattedNumber($0, presentationData.dateTimeFormat.groupingSeparator))" } ?? ""), text: presentationData.strings.Group_Info_Members, icon: PresentationResourcesSettings.subscribers, action: {
                              interaction.openParticipantsSection(.members)
                          }))
-@@ -1674,26 +2079,26 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1674,26 +2051,26 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                                  interaction.openPermissions()
                              }))
                          }
@@ -205643,7 +205624,7 @@ index 7dcf0dc..ee0d598 100644
                      if isCreator {
                          if let linkedCommunityId = channel.linkedCommunityId {
                              if let linkedCommunityData = data.linkedCommunityData {
-@@ -1720,7 +2125,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1720,7 +2097,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              }))
                              items[.community]!.append(PeerInfoScreenCommentItem(id: ItemAddToCommunityInfo, text: presentationData.strings.PeerInfo_Community_GroupInfo))
                          }
@@ -205652,7 +205633,7 @@ index 7dcf0dc..ee0d598 100644
                          items[.peerActions]!.append(PeerInfoScreenActionItem(id: ItemDeleteGroup, text: presentationData.strings.Group_DeleteGroup, color: .destructive, icon: nil, alignment: .natural, action: {
                              interaction.openDeletePeer()
                          }))
-@@ -1740,10 +2145,10 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1740,10 +2117,10 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
              let ItemAddToCommunity = 110
              let ItemAddToCommunityInfo = 111
              let ItemWelcomeMessages = 112
@@ -205665,7 +205646,7 @@ index 7dcf0dc..ee0d598 100644
              if case .creator = group.role {
                  if let cachedData = data.cachedData as? CachedGroupData {
                      if cachedData.flags.contains(.canChangeUsername) {
-@@ -1752,7 +2157,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1752,7 +2129,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          }))
                      }
                  }
@@ -205674,7 +205655,7 @@ index 7dcf0dc..ee0d598 100644
                  if (group.addressName?.isEmpty ?? true) {
                      let invitesText: String
                      if let count = data.invitations?.count, count > 0 {
-@@ -1760,16 +2165,16 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1760,16 +2137,16 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      } else {
                          invitesText = ""
                      }
@@ -205694,7 +205675,7 @@ index 7dcf0dc..ee0d598 100644
                  var canSetupTopics = false
                  if case .creator = group.role {
                      canSetupTopics = true
-@@ -1784,7 +2189,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1784,7 +2161,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          topicsLimitedReason = .participants(minParticipants)
                      }
                  }
@@ -205703,7 +205684,7 @@ index 7dcf0dc..ee0d598 100644
                  if canSetupTopics {
                      items[.peerPublicSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemTopics, label: .text(presentationData.strings.PeerInfo_OptionTopics_Disabled), text: presentationData.strings.PeerInfo_OptionTopics, icon: PresentationResourcesSettings.topics, action: {
                          if let topicsLimitedReason = topicsLimitedReason {
-@@ -1793,10 +2198,10 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1793,10 +2170,10 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                              interaction.openForumSettings()
                          }
                      }))
@@ -205716,7 +205697,7 @@ index 7dcf0dc..ee0d598 100644
                  let label: String
                  if let cachedData = data.cachedData as? CachedGroupData, case let .known(reactionSettings) = cachedData.reactionSettings {
                      switch reactionSettings.allowedReactions {
-@@ -1813,7 +2218,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1813,7 +2190,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                  items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemReactions, label: .text(label), text: presentationData.strings.PeerInfo_Reactions, icon: PresentationResourcesSettings.reactions, action: {
                      interaction.editingOpenReactionsSetup()
                  }))
@@ -205725,7 +205706,7 @@ index 7dcf0dc..ee0d598 100644
                  canViewAdminsAndBanned = true
              } else if case let .admin(rights, _) = group.role {
                  if rights.rights.contains(.canChangeInfo) {
-@@ -1834,7 +2239,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1834,7 +2211,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                          interaction.editingOpenReactionsSetup()
                      }))
                  }
@@ -205734,7 +205715,7 @@ index 7dcf0dc..ee0d598 100644
                  if rights.rights.contains(.canInviteUsers) {
                      let invitesText: String
                      if let count = data.invitations?.count, count > 0 {
-@@ -1842,12 +2247,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1842,12 +2219,12 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      } else {
                          invitesText = ""
                      }
@@ -205749,7 +205730,7 @@ index 7dcf0dc..ee0d598 100644
                  canViewAdminsAndBanned = true
              }
  
-@@ -1856,7 +2261,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1856,7 +2233,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      interaction.editingOpenWelcomeMessages()
                  }))
              }
@@ -205758,7 +205739,7 @@ index 7dcf0dc..ee0d598 100644
              if canViewAdminsAndBanned {
                  var activePermissionCount: Int?
                  if let defaultBannedRights = group.defaultBannedRights {
-@@ -1874,22 +2279,22 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1874,22 +2251,22 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                      }
                      activePermissionCount = count
                  }
@@ -205785,7 +205766,7 @@ index 7dcf0dc..ee0d598 100644
              if case .creator = group.role {
                  items[.community]!.append(PeerInfoScreenActionItem(id: ItemAddToCommunity, text: presentationData.strings.PeerInfo_Community_AddGroup, color: .accent, icon: generateTintedImage(image: UIImage(bundleImageName: "Item List/CommunitiesIcon"), color: presentationData.theme.list.itemAccentColor), alignment: .natural, action: {
                      interaction.editingOpenAddToCommunity()
-@@ -1898,7 +2303,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
+@@ -1898,7 +2275,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
              }
          }
      }
@@ -436851,3 +436832,16 @@ index 0000000..11c5756
 +check(original == Data([1, 2, 3]), "Shared data must remain untouched")
 +check(retained == Data([4, 5, 6]), "Standalone data must survive all failed startup attempts")
 +print("PASS: \(checks) actual startup-storage checks; device/signing tests remain separate")
+diff --git a/submodules/BrowserUI/Sources/BrowserInstantPageContent.swift b/submodules/BrowserUI/Sources/BrowserInstantPageContent.swift
+index bb90581..65f8525 100644
+--- a/submodules/BrowserUI/Sources/BrowserInstantPageContent.swift
++++ b/submodules/BrowserUI/Sources/BrowserInstantPageContent.swift
+@@ -1994,7 +1994,7 @@ final class BrowserInstantPageContent: UIView, BrowserContent, UIScrollViewDeleg
+                     self.present(controller, nil)
+                 }
+             })
+-        case .speak, .quote:
++        case .speak, .quote, .cutFromScreenshot(range: _):
+             break
+         }
+     }

@@ -159561,7 +159561,17 @@ diff --git a/submodules/ContactListUI/Sources/ContactsController.swift b/submodu
 index ca055051..f9853762 100644
 --- a/submodules/ContactListUI/Sources/ContactsController.swift
 +++ b/submodules/ContactListUI/Sources/ContactsController.swift
-@@ -92,6 +92,20 @@ public class ContactsController: ViewController {
+@@ -42,7 +42,9 @@
+ 
+ public class ContactsController: ViewController {
+     private let context: AccountContext
++    /// Set by the root controller when Contacts is a tab: switches back to the Chats tab.
++    public var switchToChatsController: (() -> Void)?
+     
+     /// The contact list draws its own header (no Display bar); it takes part in navigation transitions itself.
+     override public var navigationBarTransitionSource: NavigationBarTransitionSource? {
+         guard self.isNodeLoaded else {
+@@ -92,6 +94,20 @@ public class ContactsController: ViewController {
          self.statusBar.statusBarStyle = self.presentationData.theme.rootController.statusBarStyle.style
          
          self.title = self.presentationData.strings.Contacts_Title

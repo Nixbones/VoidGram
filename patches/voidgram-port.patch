@@ -329529,6 +329529,15 @@ index 7846cdd0..f90aa3d2 100644
          self.textInputPanelNode?.switchToTextInputIfNeeded = { [weak self] in
              guard let strongSelf = self, let interfaceInteraction = strongSelf.interfaceInteraction else {
                  return
+@@ -1925,7 +1930,7 @@
+         })
+         
+         // The gap between the bottom inset and the bottom panels.
+-        let inputPanelsInset: CGFloat = 8.0
++        let inputPanelsInset: CGFloat = conceptsDemoWindowHeightReduction > 0.0 ? 2.0 : 8.0
+         // The bottom inset with neither a keyboard nor an input node, the least the panels sit above.
+         var restingBottomInset = cleanInsets.bottom
+         // iPad: the bottom panels' row (a panel's default height, 40pt) rests centred on the tab bar in the master
 @@ -1983,6 +1988,13 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
          let inputPanelSideInsets = sideColumnBandInsets(layout: layout, bandMinY: inputPanelBandMinY, bandMaxY: inputPanelBandMaxY, column: sideColumnExtent)
          
@@ -329566,16 +329575,15 @@ index 7846cdd0..f90aa3d2 100644
                  }
              })
              
-@@ -2435,6 +2454,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -2435,6 +2454,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
              self.overlayContextPanelNode = nil
          }
          
 +        // Демо-ролик (узкое окно): нижние контролы ближе к низу.
-+        let inputPanelsInset: CGFloat = conceptsDemoWindowHeightReduction > 0.0 ? 2.0 : 8.0
          let accessoryPanelsInset: CGFloat = 8.0
          var inputPanelsHeight: CGFloat = 0.0
          
-@@ -2817,13 +2838,17 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -2817,13 +2837,17 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
          self.historyNode.scrollEnabled = !(self.isScrollingLockedAtTop || self.chatPresentationInterfaceState.focusedPollAddOptionMessageId != nil)
          
          let navigateButtonsSize = self.navigateButtons.updateLayout(transition: transition)
@@ -329595,7 +329603,7 @@ index 7846cdd0..f90aa3d2 100644
          if case .overlay = self.chatPresentationInterfaceState.mode {
              navigateButtonsFrame = navigateButtonsFrame.offsetBy(dx: -8.0, dy: -8.0)
          }
-@@ -2862,6 +2887,27 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -2862,6 +2886,27 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
          transition.updatePosition(node: self.inputPanelOverlayNode, position: CGRect(origin: apparentInputBackgroundFrame.origin, size: layout.size).center, beginWithCurrentState: true)
          transition.updateBounds(node: self.inputPanelOverlayNode, bounds: CGRect(origin: CGPoint(x: 0.0, y: apparentInputBackgroundFrame.origin.y), size: layout.size), beginWithCurrentState: true)
          transition.updateFrame(node: self.inputPanelBackgroundNode, frame: apparentInputBackgroundFrame, beginWithCurrentState: true)
@@ -329623,7 +329631,7 @@ index 7846cdd0..f90aa3d2 100644
          
          if let headerPanelsComponentView = self.headerPanelsView?.view, let headerPanelsSize {
              sidePanelTopInset += 8.0
-@@ -3736,7 +3782,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -3736,7 +3781,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                  // carries the >80pt jump. Tap-to-dismiss and keyboard-open still animate.
                  let isSwipeDismissal = self.historyNode.usesCoreListBackend && dismissedInputByDragging
                  if self.context.sharedContext.energyUsageSettings.fullTranslucency && !isSwipeDismissal {
@@ -329632,7 +329640,7 @@ index 7846cdd0..f90aa3d2 100644
                  }
              }
              //self.historyNode.didScrollWithOffset?(listBottomInset - previousListBottomInset, transition, nil)
-@@ -5193,8 +5239,10 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -5193,8 +5238,10 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
              let effectiveInputText: NSAttributedString
              let composeContent = effectivePresentationInterfaceState.interfaceState.composeInputState.content
              let isNewMessage = effectivePresentationInterfaceState.interfaceState.editMessage == nil
@@ -329644,7 +329652,7 @@ index 7846cdd0..f90aa3d2 100644
                  && !composeContent.isEmpty
                  && !composeContent.isEntityExpressible(options: [])
              let peerSpecificEmojiPack = (self.controller?.contentData?.state.peerView?.cachedData as? CachedChannelData)?.emojiPack
-@@ -5372,6 +5420,21 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+@@ -5372,6 +5419,21 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
              
              let trimmedInputText = effectiveInputText.string.trimmingCharacters(in: .whitespacesAndNewlines)
              let peerId = effectivePresentationInterfaceState.chatLocation.peerId

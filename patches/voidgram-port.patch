@@ -208534,6 +208534,15 @@ index 73d5fa3..cdb0c70 100644
                      bottomItem: AnyComponent(
                          ActionButtonsComponent(
                              theme: theme,
+@@ -3128,7 +3135,7 @@ private extension TextProcessingScreenMode {
+     /// menu (`TranslationSettings.translateToLanguage`) and stores a new pick. Translating text being written (the
+     /// composer's input, the editor's Translate tab) leaves that language alone: it is the reader's, not the recipient's.
+     var remembersTranslationLanguage: Bool {
+-        if case let .translate(_, applyResult) = self {
++        if case let .translate(_, applyResult, _) = self {
+             return applyResult == nil
+         }
+         return false
 diff --git a/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTextAreaComponent.swift b/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTextAreaComponent.swift
 index deac179..5e62b14 100644
 --- a/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTextAreaComponent.swift
@@ -212027,7 +212036,7 @@ index 0000000..de40f4b
 +            self.requestDismiss()
 +            return
 +        }
-+        let shareController = self.context.sharedContext.makeShareController(context: self.context, params: ShareControllerParams(subject: .text(text), externalShare: false))
++        let shareController = self.context.sharedContext.makeShareScreen(context: self.context, params: ShareControllerParams(subject: .text(text), externalShare: false))
 +        controller.present(shareController, in: .window(.root))
 +    }
 +
@@ -212210,7 +212219,7 @@ index 0000000..de40f4b
 +                guard let message, let controller else {
 +                    return
 +                }
-+                let shareController = context.sharedContext.makeShareController(context: context, params: ShareControllerParams(subject: .messages([message._asMessage()]), externalShare: false))
++                let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .messages([message._asMessage()]), externalShare: false))
 +                controller.present(shareController, in: .window(.root))
 +            })
 +        })))

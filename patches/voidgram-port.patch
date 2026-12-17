@@ -148735,16 +148735,7 @@ index fb35fc9..0760a52 100644
      }
      
      private func setupImageRecognition(_ generate: @escaping (TransformImageArguments) -> DrawingContext?, dimensions: PixelDimensions) {
-@@ -433,6 +458,8 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
-                                     parentController?.present(controller, in: .window(.root))
-                                 }
-                             }
-+                        case .cutFromScreenshot(range: _):
-+                            break
-                         }
-                     })
-                     recognizedContentNode.barcodeAction = { [weak self] payload, rect in
-@@ -458,6 +485,14 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -458,6 +483,14 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
      }
      
      fileprivate func setMessage(_ message: Message, mediaSubject: GalleryMediaSubject?, displayInfo: Bool, translateToLanguage: String?, peerIsCopyProtected: Bool, isSecret: Bool, location: MessageHistoryEntryLocation?) {
@@ -148759,7 +148750,7 @@ index fb35fc9..0760a52 100644
          self.message = message
          self.mediaSubject = mediaSubject
          self.displayInfo = displayInfo
-@@ -467,6 +502,20 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -467,6 +500,20 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
          self.imageNode.captureProtected = message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.isCopyProtected() || peerIsCopyProtected || isSecret || message.paidContent != nil
          self.updateFooter(animated: false)
          
@@ -148780,7 +148771,7 @@ index fb35fc9..0760a52 100644
          var title: String?
          if let _ = message.adAttribute {
              title = self.presentationData.strings.Gallery_Ad
-@@ -1170,6 +1219,356 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
+@@ -1170,6 +1217,356 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
          self.statusNodeContainer.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, timingFunction: CAMediaTimingFunctionName.easeIn.rawValue, removeOnCompletion: false)
      }
      

@@ -297912,17 +297912,15 @@ index 8ca5944..ba294c0 100644
                  )
                  let lastHeaderId = filteredEntries.last.flatMap { listMessageDateHeaderId(timestamp: $0.index.timestamp) } ?? 0
                  let processedView = ChatHistoryView(originalView: view, filteredEntries: filteredEntries, associatedData: associatedData, lastHeaderId: lastHeaderId, id: id, locationInput: update.2, ignoreMessagesInTimestampRange: update.3, ignoreMessageIds: update.4)
-@@ -3178,7 +3201,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -3178,6 +3201,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                  environment: {},
                  containerSize: CGSize(width: self.bounds.width, height: 200.0)
              )
 +            ConceptsTopicSwipe.overscrollUpdated(listNode: self, chatNode: chatControllerNode, progress: expandProgress, control: overscrollView)
          } else {
-+        } else if let overscrollView = self.overscrollView {
              if let overscrollView = self.overscrollView {
                  if self.isDraggingForOverscrollAction, self.listView.holdsOverscrollActionDuringDrag,
-                    !self.freezeOverscrollControlProgress {
-@@ -4237,6 +4262,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -4237,6 +4261,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          self.chatHistoryLocationValue = ChatHistoryLocationInput(content: .Scroll(subject: MessageHistoryScrollToSubject(index: .message(toIndex), quote: quote.flatMap { quote in MessageHistoryScrollToSubject.Quote(string: quote.string, offset: quote.offset) }, subject: subject, setupReply: setupReply), anchorIndex: .message(toIndex), sourceIndex: .message(fromIndex), scrollPosition: scrollPosition, animated: animated, highlight: highlight, setupReply: setupReply), id: self.takeNextHistoryLocationId())
      }
      

@@ -297394,12 +297394,12 @@ index ea9b3ab..4faa85b 100644
              }
              self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
          }
-+        self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
 +        // AyuGram: "Snow" falls inside the wallpaper, under the messages.
-+        if !self.backgroundNode.view.subviews.contains(where: { $0 is AyuChatBackgroundSnowView }) {
++        let snowBounds = CGRect(origin: CGPoint(), size: wallpaperBounds.size)
++        if self.ownsBackgroundNode, !self.backgroundNode.view.subviews.contains(where: { $0 is AyuChatBackgroundSnowView }) {
 +            // A plugin's background colour goes under the snow.
-+            self.backgroundNode.view.addSubview(AyuPluginChatBackgroundView(frame: CGRect(origin: CGPoint(), size: wallpaperBounds.size)))
-+            let snowView = AyuChatBackgroundSnowView(frame: CGRect(origin: CGPoint(), size: wallpaperBounds.size))
++            self.backgroundNode.view.addSubview(AyuPluginChatBackgroundView(frame: snowBounds))
++            let snowView = AyuChatBackgroundSnowView(frame: snowBounds)
 +            self.backgroundNode.view.addSubview(snowView)
 +        }
  
@@ -303453,7 +303453,17 @@ index 6182073..db6bdd0 100644
                  guard let textSelection = feedActions?.textSelection else {
                      return
                  }
-@@ -3119,6 +3204,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+@@ -2985,6 +3070,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                 case .quote:
+                     // A feed bubble's selection offers no Quote: it replies in a chat.
+                     break
++                case .cutFromScreenshot:
++                    // Handled above: only the screenshot editor offers this action.
++                    break
+                 }
+             },
+             displayImportedMessageTooltip: { _ in
+@@ -3119,6 +3207,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
              stickerSettings: ChatInterfaceStickerSettings(),
              presentationContext: ChatPresentationContext(context: context, backgroundNode: backgroundNode as? WallpaperBackgroundNode)
          )
@@ -303714,11 +303724,15 @@ index 66e74ff..22bfd0c 100644
          var restoreSettignsController: (ViewController & SettingsController)?
          if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
              restoreSettignsController = sharedContext.switchingData.settingsController
-@@ -267,10 +303,20 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -267,10 +303,24 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
              }
              strongSelf.pushViewController(debugController(sharedContext: strongSelf.context.sharedContext, context: strongSelf.context))
          }
-+        accountSettingsController.parentController = self
++        if let settingsScreen = accountSettingsController as? SettingsScreen {
++            settingsScreen.parentController = self
++        } else if let peerInfoScreen = accountSettingsController as? PeerInfoScreenImpl {
++            peerInfoScreen.parentController = self
++        }
 +        controllers.append(contentsOf: self.ayuPluginTabs())
          controllers.append(accountSettingsController)
 +        controllers = AyuTabOrder.arranged(controllers, id: { controller in
@@ -303736,7 +303750,7 @@ index 66e74ff..22bfd0c 100644
          
          self.contactsController = contactsController
          self.callListController = callListController
-@@ -279,24 +325,55 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -279,24 +329,55 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          self.accountSettingsController = accountSettingsController
          self.rootTabController = tabBarController
          self.pushViewController(tabBarController, animated: false)
